@@ -28,7 +28,7 @@ That said, they can't afford to neglect the onchain side. If they don't improve 
 
 window.THOUGHTS = [
   {
-    id: "first-thought",
+    id: "first-thoughts",
     title: "Is it over ?",
     content: `
 .`
