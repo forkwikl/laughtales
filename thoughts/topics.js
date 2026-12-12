@@ -26,9 +26,20 @@ That said, they can't afford to neglect the onchain side. If they don't improve 
   },
   {
     id: "second-thought",
-    title: "13/12/2026 My Next Topic",
-    content: `Write your thoughts here.
+    title: "Shoutout Suppress",
+    content: `I will say this from my personal experience.
 
-You can create multiple paragraphs by leaving a blank line.`
+Someone who was already incredibly successful in this space, and had absolutely no obligation to reach out to me, took the time to DM me when I was at one of the lowest points in my life earlier this year.
+
+He offered me genuine guidance and wisdom, even gave me a loan, and what seemed like just a few conversations and words to him over the months ended up changing the entire trajectory of my life within a matter of months.
+
+It genuinely made me realise that sometimes, one good piece of advice or one person choosing to invest a little of their time in you can make a life-changing difference.
+
+So yes, never underestimate the power of the words you give.
+
+You never know how much someone needs to hear them.
+
+For that, I will forever be grateful to him.
+`
   }
 ];
