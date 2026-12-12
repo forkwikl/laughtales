@@ -7,6 +7,7 @@
 
   Separate paragraphs with a blank line.
   If your writing contains a backtick (`), escape it with a backslash (\`).
+
 */
 window.THOUGHTS = [
   {
@@ -28,9 +29,10 @@ That said, they can't afford to neglect the onchain side. If they don't improve 
 
 window.THOUGHTS = [
   {
-    id: "first-thoughts",
+    id: "second-thoughts",
     title: "Is it over ?",
     content: `
 .`
   }
 ];
+
