@@ -25,9 +25,8 @@ That said, they can't afford to neglect the onchain side. If they don't improve 
 
 .`
   }
-];
 
-  {
+   {
     id: "second-thought",
     title: "13/12/2026 My Next Topic",
     content: `Write your thoughts here.
@@ -35,4 +34,7 @@ That said, they can't afford to neglect the onchain side. If they don't improve 
 You can create multiple paragraphs by leaving a blank line.`
   }
 
+];
+
+ 
 
