@@ -1,3 +1,4 @@
+
 /*
   ADD A NEW THOUGHT:
   1. Copy one object below.
@@ -21,20 +22,13 @@ I think one way to improve this is by introducing a much higher tax on first blo
 
 Looking ahead to 2027, I think Pump.fun could slowly take over the social trading side of things. I also think they will most likely take over fomo.family fully and pull all of its volume onto their platform. More money flowing into the app gives them even more reason to keep improving the experience.
 
-That said, they can't afford to neglect the onchain side. If they don't improve it, another platform will take over. People are getting tired of how things are being handled, and there's only so long they can keep getting away with it before users start moving elsewhere.
-
-.`
-  }
-
-   {
+That said, they can't afford to neglect the onchain side. If they don't improve it, another platform will take over. People are getting tired of how things are being handled, and there's only so long they can keep getting away with it before users start moving elsewhere.`
+  },
+  {
     id: "second-thought",
     title: "13/12/2026 My Next Topic",
     content: `Write your thoughts here.
 
 You can create multiple paragraphs by leaving a blank line.`
   }
-
 ];
-
- 
-
