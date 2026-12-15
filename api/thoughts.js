@@ -53,11 +53,13 @@ export default function handler(req, res) {
   const password = process.env.THOUGHTS_PASSWORD;
   const secret = process.env.THOUGHTS_SESSION_SECRET;
 
-  if (!password || !secret) {
-    return res.status(500).json({
-      error: "Thoughts security is not configured."
-    });
-  }
+ if (!password || !secret) {
+  return res.status(500).json({
+    passwordFound: Boolean(password),
+    sessionSecretFound: Boolean(secret),
+    error: "Missing environment variable"
+  });
+}
 
   if (req.method === "POST") {
     const body = req.body || {};
