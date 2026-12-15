@@ -32,6 +32,8 @@ main{
   gap:clamp(36px,7vh,64px);
   padding:48px 28px 96px;
   text-align:center;
+  position:relative;
+  z-index:1;
 }
 .wheel{
   width:clamp(220px,32vw,340px);height:auto;display:block;
@@ -68,6 +70,7 @@ blockquote footer{
   display:grid;place-items:center;
   border:1px solid var(--line);color:var(--ink);background:var(--bg);
   transition:background .2s,color .2s,border-color .2s;
+  z-index:3;
 }
 .x:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .x:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -82,6 +85,7 @@ blockquote footer{
   height:44px;display:flex;align-items:center;
   font-style:italic;font-size:.95rem;letter-spacing:.04em;
   color:var(--muted);text-decoration:none;transition:color .2s;
+  z-index:3;
 }
 .thoughts:hover{color:var(--ink)}
 .thoughts:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -93,10 +97,15 @@ blockquote footer{
   bottom:0;
   left:0;
   width:100%;
-  height:105px;
+  height:120px;
   overflow:hidden;
   pointer-events:none;
   z-index:0;
+  background:linear-gradient(
+    to top,
+    rgba(91,151,169,.13),
+    rgba(91,151,169,0)
+  );
 }
 
 .waves{
@@ -104,11 +113,25 @@ blockquote footer{
   bottom:0;
   left:0;
   width:200%;
-  height:75px;
+  height:100px;
   fill:none;
-  stroke:rgba(27,27,27,.10);
-  stroke-width:1.2;
-  animation:wave-drift 18s linear infinite;
+  stroke-width:1;
+  animation:wave-drift 12s linear infinite;
+}
+
+.waves path:nth-child(1){
+  fill:rgba(91,151,169,.10);
+  stroke:rgba(73,130,151,.30);
+}
+
+.waves path:nth-child(2){
+  fill:rgba(91,151,169,.15);
+  stroke:rgba(73,130,151,.38);
+}
+
+.waves path:nth-child(3){
+  fill:rgba(91,151,169,.20);
+  stroke:rgba(73,130,151,.45);
 }
 
 @keyframes wave-drift{
@@ -158,9 +181,14 @@ blockquote footer{
   transform:translateX(-100%);
 }
 
-.boat.sailing{
+.boat.sailing,
+.boat.stopped{
   opacity:1;
   animation:sail-across 18s linear infinite;
+}
+
+.boat.stopped{
+  animation-play-state:paused;
 }
 
 @keyframes sail-across{
@@ -186,9 +214,10 @@ blockquote footer{
   <!-- LaughTale ocean -->
 <div class="ocean" aria-hidden="true">
   <svg class="waves" viewBox="0 0 1440 100" preserveAspectRatio="none">
-    <path d="M0 40 C120 15 240 65 360 40 S600 65 720 40 S960 15 1080 40 S1320 65 1440 40"/>
-    <path d="M0 58 C120 33 240 83 360 58 S600 83 720 58 S960 33 1080 58 S1320 83 1440 58"/>
-  </svg>
+  <path d="M0 42 C120 12 240 70 360 42 S600 70 720 42 S960 12 1080 42 S1320 70 1440 42 L1440 100 L0 100 Z"/>
+  <path d="M0 58 C120 32 240 82 360 58 S600 82 720 58 S960 32 1080 58 S1320 82 1440 58 L1440 100 L0 100 Z"/>
+  <path d="M0 72 C120 52 240 92 360 72 S600 92 720 72 S960 52 1080 72 S1320 92 1440 72 L1440 100 L0 100 Z"/>
+</svg>
   <span class="bubble bubble-one"></span>
   <span class="bubble bubble-two"></span>
   <span class="bubble bubble-three"></span>
@@ -382,7 +411,13 @@ blockquote footer{
     wheel.style.transform = "rotate(" + angle.toFixed(3) + "deg)";
 
     if (boat) {
-  boat.classList.toggle("sailing", Math.abs(boost) > 20);
+  if (Math.abs(boost) > 20) {
+    boat.classList.add("sailing");
+    boat.classList.remove("stopped");
+  } else if (boat.classList.contains("sailing")) {
+    boat.classList.remove("sailing");
+    boat.classList.add("stopped");
+  }
 }
 
     const level = Math.min(Math.abs(boost) / 500, 1);
