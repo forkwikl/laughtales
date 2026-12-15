@@ -9,453 +9,1077 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
   <style>
-    :root { color-scheme:light; --bg:#fff; --ink:#1b1b1b; --muted:#7a7a7a; --line:#e7e7e7; }
+    :root {
+      color-scheme:light;
+      --bg:#fff;
+      --ink:#1b1b1b;
+      --muted:#7a7a7a;
+      --line:#e7e7e7;
+      --soft:#f7f7f7;
+    }
+
     * { box-sizing:border-box; }
+
     html { min-height:100%; scroll-padding-top:24px; }
+
     body {
-      margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+      margin:0;
+      min-height:100vh;
+      background:var(--bg);
+      color:var(--ink);
       font-family:"EB Garamond",Georgia,"Times New Roman",serif;
       -webkit-font-smoothing:antialiased;
     }
-    .page { width:min(100% - 48px,720px); margin:0 auto; padding:clamp(48px,10vh,100px) 0 100px; }
-    .topline { display:flex; justify-content:space-between; align-items:center; gap:20px; margin-bottom:clamp(54px,10vh,92px); }
+
+    .page {
+      width:min(100% - 48px,720px);
+      margin:0 auto;
+      padding:clamp(48px,10vh,100px) 0 100px;
+    }
+
+    .topline {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:20px;
+      margin-bottom:clamp(54px,10vh,92px);
+    }
+
     a { color:inherit; }
-    .back,.home { color:var(--muted); text-decoration:none; font-style:italic; font-size:1rem; }
+
+    .back,.home {
+      color:var(--muted);
+      text-decoration:none;
+      font-style:italic;
+      font-size:1rem;
+    }
+
     .back:hover,.home:hover { color:var(--ink); }
-    h1 { font-weight:400; font-size:clamp(2.4rem,7vw,4rem); line-height:1; margin:0 0 14px; }
-    .intro { color:var(--muted); font-style:italic; font-size:1.1rem; margin:0 0 48px; }
+
+    h1 {
+      font-weight:400;
+      font-size:clamp(2.4rem,7vw,4rem);
+      line-height:1;
+      margin:0 0 14px;
+    }
+
+    .intro {
+      color:var(--muted);
+      font-style:italic;
+      font-size:1.1rem;
+      margin:0 0 48px;
+    }
+
     .topic-list { border-top:1px solid var(--line); }
+
     .topic-row {
-      display:flex; justify-content:space-between; align-items:center;
-      gap:12px; padding:17px 2px; border-bottom:1px solid var(--line);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      padding:17px 2px;
+      border-bottom:1px solid var(--line);
     }
+
     .topic-link {
-      flex:1; display:flex; justify-content:space-between; align-items:baseline;
-      gap:15px; text-decoration:none; font-size:clamp(1.2rem,3vw,1.5rem);
+      flex:1;
+      display:flex;
+      justify-content:space-between;
+      align-items:baseline;
+      gap:15px;
+      text-decoration:none;
+      font-size:clamp(1.2rem,3vw,1.5rem);
     }
+
     .topic-link:hover { color:#666; }
+
     .arrow { color:#aaa; font-size:1rem; }
+
     .topic-actions { display:flex; gap:7px; }
+
+    .entry-details {
+      display:block;
+      color:var(--muted);
+      font-size:.95rem;
+      margin-top:5px;
+    }
+
     .article { display:none; }
     .article.active { display:block; }
-    .article h1 { max-width:16ch; margin-bottom:18px; }
-    .article .body { margin-top:38px; font-size:clamp(1.15rem,2.4vw,1.35rem); line-height:1.75; overflow-wrap:anywhere; }
-    .article .body p { margin:0 0 1.35em; }
-    .empty,.message { color:var(--muted); font-style:italic; font-size:1.15rem; }
-    footer { margin-top:80px; color:var(--muted); font-style:italic; font-size:.95rem; }
-    input,textarea {
-      display:block; width:100%; padding:13px 2px;
-      border:0; border-bottom:1px solid var(--line); border-radius:0;
-      background:transparent; color:var(--ink);
-      font:1.2rem "EB Garamond",Georgia,serif; margin:12px 0 25px;
+
+    .article h1 {
+      max-width:16ch;
+      margin-bottom:18px;
     }
-    textarea { min-height:220px; line-height:1.6; resize:vertical; }
+
+    .article .body {
+      margin-top:38px;
+      font-size:clamp(1.15rem,2.4vw,1.35rem);
+      line-height:1.75;
+      overflow-wrap:anywhere;
+    }
+
+    .article .body p { margin:0 0 1.35em; }
+
+    .article-meta {
+      color:var(--muted);
+      font-style:italic;
+      font-size:1.05rem;
+    }
+
+    .empty,.message {
+      color:var(--muted);
+      font-style:italic;
+      font-size:1.15rem;
+    }
+
+    footer {
+      margin-top:80px;
+      color:var(--muted);
+      font-style:italic;
+      font-size:.95rem;
+    }
+
+    input,textarea,select {
+      display:block;
+      width:100%;
+      padding:13px 2px;
+      border:0;
+      border-bottom:1px solid var(--line);
+      border-radius:0;
+      background:transparent;
+      color:var(--ink);
+      font:1.2rem "EB Garamond",Georgia,serif;
+      margin:12px 0 25px;
+    }
+
+    textarea {
+      min-height:220px;
+      line-height:1.6;
+      resize:vertical;
+    }
+
     button {
-      border:1px solid var(--line); background:white; color:var(--ink);
-      padding:9px 15px; font:italic 1rem "EB Garamond",Georgia,serif;
+      border:1px solid var(--line);
+      background:white;
+      color:var(--ink);
+      padding:9px 15px;
+      font:italic 1rem "EB Garamond",Georgia,serif;
       cursor:pointer;
     }
+
     button:hover { border-color:var(--ink); }
     button:disabled { opacity:.5; cursor:wait; }
-    .toolbar { display:flex; justify-content:flex-end; gap:9px; margin-bottom:28px; }
-    .editor { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:25px 0; margin-bottom:45px; }
-    .editor h2 { font-size:1.8rem; font-weight:400; margin:0 0 25px; }
-    .editor label { font-size:1.1rem; }
-    .editor-buttons { display:flex; gap:10px; flex-wrap:wrap; }
-    .lock-button { float:right; }
-    a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible {
-      outline:2px solid var(--ink); outline-offset:5px;
+
+    .toolbar {
+      display:flex;
+      justify-content:flex-end;
+      gap:9px;
+      margin-bottom:28px;
     }
+
+    .editor {
+      border-top:1px solid var(--line);
+      border-bottom:1px solid var(--line);
+      padding:25px 0;
+      margin-bottom:45px;
+    }
+
+    .editor h2 {
+      font-size:1.8rem;
+      font-weight:400;
+      margin:0 0 25px;
+    }
+
+    .editor label { font-size:1.1rem; }
+
+    .editor-buttons {
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .lock-button { float:right; }
+
+    .tools {
+      border-bottom:1px solid var(--line);
+      padding-bottom:30px;
+      margin-bottom:30px;
+    }
+
+    .tools h2 {
+      font-size:1.6rem;
+      font-weight:400;
+      margin:0 0 12px;
+    }
+
+    .tools label {
+      display:block;
+      font-size:1.05rem;
+    }
+
+    .filter-note {
+      color:var(--muted);
+      font-style:italic;
+      margin:12px 0;
+    }
+
+    .calendar {
+      border:1px solid var(--line);
+      padding:18px;
+      margin-top:24px;
+    }
+
+    .calendar-heading {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-bottom:18px;
+    }
+
+    .calendar-heading h2 {
+      font-size:1.55rem;
+      font-weight:400;
+      margin:0;
+      text-align:center;
+    }
+
+    .calendar-heading button {
+      padding:6px 12px;
+    }
+
+    .calendar-grid {
+      display:grid;
+      grid-template-columns:repeat(7,minmax(0,1fr));
+      gap:5px;
+    }
+
+    .calendar-day-name {
+      text-align:center;
+      color:var(--muted);
+      font-size:.95rem;
+      padding:6px 0;
+    }
+
+    .calendar-day {
+      min-width:0;
+      min-height:48px;
+      padding:5px 2px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:3px;
+      border-color:transparent;
+    }
+
+    .calendar-day:disabled {
+      border-color:transparent;
+      background:transparent;
+      cursor:default;
+      opacity:1;
+    }
+
+    .calendar-day.today {
+      border-color:#aaa;
+    }
+
+    .calendar-day.selected {
+      background:var(--soft);
+      border-color:var(--ink);
+    }
+
+    .calendar-dot {
+      width:5px;
+      height:5px;
+      border-radius:50%;
+      background:#555;
+    }
+
+    .calendar-legend {
+      color:var(--muted);
+      font-style:italic;
+      font-size:.95rem;
+      margin:14px 0 0;
+    }
+
+    .date-results {
+      margin-top:25px;
+    }
+
+    .date-results h3 {
+      font-size:1.4rem;
+      font-weight:400;
+    }
+
+    .date-entry {
+      display:block;
+      padding:10px 0;
+      border-bottom:1px solid var(--line);
+      text-decoration:none;
+      font-size:1.15rem;
+    }
+
+    .date-entry:hover { color:#777; }
+
+    a:focus-visible,button:focus-visible,
+    input:focus-visible,textarea:focus-visible,
+    select:focus-visible {
+      outline:2px solid var(--ink);
+      outline-offset:5px;
+    }
+
     [hidden] { display:none !important; }
-    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; } }
+
+    @media(max-width:480px) {
+      .page { width:min(100% - 32px,720px); }
+      .calendar { padding:12px; }
+      .calendar-grid { gap:2px; }
+      .calendar-day { min-height:42px; }
+      .topic-row { align-items:flex-start; }
+      .topic-actions { flex-direction:column; }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      *,*::before,*::after { transition:none !important; }
+    }
   </style>
 </head>
+
 <body>
-  <main class="page">
-    <nav class="topline" aria-label="Main navigation">
-      <a class="back" href="/">← LaughTale</a>
-      <a class="home" href="/">home</a>
-    </nav>
+<main class="page">
 
-    <section id="login">
+  <nav class="topline" aria-label="Main navigation">
+    <a class="back" href="/">← LaughTale</a>
+    <a class="home" href="/">home</a>
+  </nav>
+
+  <section id="login">
+    <h1>My Thoughts</h1>
+    <p class="intro">A private space for notes and reflections.</p>
+
+    <form id="login-form">
+      <label for="passcode">Enter your passcode</label>
+      <input id="passcode" type="password" autocomplete="current-password" required>
+      <button id="login-button" type="submit">Unlock</button>
+    </form>
+
+    <p class="message" id="login-message" role="status"></p>
+  </section>
+
+  <section id="private-content" hidden>
+
+    <button class="lock-button" id="lock-button" type="button">Lock</button>
+
+    <section id="listing">
       <h1>My Thoughts</h1>
-      <p class="intro">A private space for notes and reflections.</p>
-      <form id="login-form">
-        <label for="passcode">Enter your passcode</label>
-        <input id="passcode" type="password" autocomplete="current-password" required>
-        <button id="login-button" type="submit">Unlock</button>
-      </form>
-      <p class="message" id="login-message" role="status"></p>
-    </section>
+      <p class="intro">Notes, ideas, and things worth thinking about.</p>
 
-    <section id="private-content" hidden>
-      <button class="lock-button" id="lock-button" type="button">Lock</button>
+      <div class="toolbar">
+        <button id="editor-toggle" type="button">Edit Diary</button>
+      </div>
 
-      <section id="listing">
-        <h1>My Thoughts</h1>
-        <p class="intro">Notes, ideas, and things worth thinking about.</p>
+      <section class="editor" id="editor" hidden>
+        <h2 id="editor-heading">New thought</h2>
 
-        <div class="toolbar">
-          <button id="editor-toggle" type="button">Edit Diary</button>
-        </div>
+        <form id="editor-form">
+          <label for="entry-title">Title</label>
+          <input id="entry-title" maxlength="200" required>
 
-        <section class="editor" id="editor" hidden>
-          <h2 id="editor-heading">New thought</h2>
-          <form id="editor-form">
-            <label for="entry-title">Title</label>
-            <input id="entry-title" maxlength="200" required>
+          <label for="entry-content">Your thoughts</label>
+          <textarea id="entry-content" maxlength="50000" required></textarea>
 
-            <label for="entry-content">Your thoughts</label>
-            <textarea id="entry-content" maxlength="50000" required></textarea>
+          <label for="entry-date">Entry date</label>
+          <input id="entry-date" type="date" required>
 
-            <div class="editor-buttons">
-              <button id="save-entry" type="submit">Save entry</button>
-              <button id="cancel-edit" type="button">Cancel</button>
-            </div>
-          </form>
-          <p class="message" id="editor-message" role="status"></p>
-        </section>
+          <label for="entry-mood">Mood</label>
+          <select id="entry-mood">
+            <option value="">No mood selected</option>
+            <option value="😊 Happy">😊 Happy</option>
+            <option value="💭 Thoughtful">💭 Thoughtful</option>
+            <option value="✨ Excited">✨ Excited</option>
+            <option value="🌿 Reflective">🌿 Reflective</option>
+            <option value="🌧️ Sad">🌧️ Sad</option>
+            <option value="☁️ Calm">☁️ Calm</option>
+            <option value="💛 Grateful">💛 Grateful</option>
+          </select>
 
-        <div class="topic-list" id="topic-list"></div>
-        <p class="empty" id="empty-message" hidden>No thoughts here yet.</p>
+          <div class="editor-buttons">
+            <button id="save-entry" type="submit">Save entry</button>
+            <button id="cancel-edit" type="button">Cancel</button>
+          </div>
+        </form>
+
+        <p class="message" id="editor-message" role="status"></p>
       </section>
 
-      <article class="article" id="article" aria-live="polite">
-        <a class="back" href="/thoughts/" id="all-thoughts">← All thoughts</a>
-        <h1 id="article-title"></h1>
-        <div class="body" id="article-body"></div>
-      </article>
+      <section class="tools">
+        <h2>Find a thought</h2>
+        <label for="search-input">Search by title or words inside an entry</label>
+        <input id="search-input" type="search" placeholder="Search your diary...">
+
+        <p class="filter-note" id="filter-note" hidden></p>
+        <button id="clear-filters" type="button" hidden>Clear filters</button>
+
+        <div class="calendar">
+          <div class="calendar-heading">
+            <button id="previous-month" type="button" aria-label="Previous month">←</button>
+            <h2 id="calendar-title">December 2026</h2>
+            <button id="next-month" type="button" aria-label="Next month">→</button>
+          </div>
+
+          <div class="calendar-grid" id="calendar-grid"></div>
+
+          <p class="calendar-legend">
+            A dot means you have a diary entry on that day.
+            Select a date to see its entries.
+          </p>
+
+          <div class="date-results" id="date-results" hidden>
+            <h3 id="date-results-title"></h3>
+            <div id="date-results-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="topic-list" id="topic-list"></div>
+      <p class="empty" id="empty-message" hidden>No thoughts here yet.</p>
     </section>
 
-    <footer>— LAUGHTALE</footer>
-  </main>
+    <article class="article" id="article" aria-live="polite">
+      <a class="back" href="/thoughts/" id="all-thoughts">← All thoughts</a>
+      <h1 id="article-title"></h1>
+      <p class="article-meta" id="article-meta"></p>
+      <div class="body" id="article-body"></div>
+    </article>
 
-  <script>
-    (() => {
-      const login = document.getElementById("login");
-      const form = document.getElementById("login-form");
-      const passcode = document.getElementById("passcode");
-      const loginButton = document.getElementById("login-button");
-      const loginMessage = document.getElementById("login-message");
-      const privateContent = document.getElementById("private-content");
-      const list = document.getElementById("topic-list");
-      const empty = document.getElementById("empty-message");
-      const listing = document.getElementById("listing");
-      const article = document.getElementById("article");
-      const title = document.getElementById("article-title");
-      const body = document.getElementById("article-body");
+  </section>
 
-      const editor = document.getElementById("editor");
-      const editorToggle = document.getElementById("editor-toggle");
-      const editorForm = document.getElementById("editor-form");
-      const editorHeading = document.getElementById("editor-heading");
-      const entryTitle = document.getElementById("entry-title");
-      const entryContent = document.getElementById("entry-content");
-      const saveButton = document.getElementById("save-entry");
-      const editorMessage = document.getElementById("editor-message");
+  <footer>— LAUGHTALE</footer>
+</main>
 
-      let thoughts = [];
-      let editingId = null;
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
 
-      function showLogin(message = "") {
-        thoughts = [];
-        list.replaceChildren();
-        body.replaceChildren();
-        editor.hidden = true;
-        privateContent.hidden = true;
-        login.hidden = false;
-        passcode.value = "";
-        loginMessage.textContent = message;
-        document.title = "My Thoughts — LaughTale";
+  const login = $("login");
+  const form = $("login-form");
+  const passcode = $("passcode");
+  const loginButton = $("login-button");
+  const loginMessage = $("login-message");
+  const privateContent = $("private-content");
+
+  const list = $("topic-list");
+  const empty = $("empty-message");
+  const listing = $("listing");
+  const article = $("article");
+  const articleTitle = $("article-title");
+  const articleBody = $("article-body");
+  const articleMeta = $("article-meta");
+
+  const editor = $("editor");
+  const editorToggle = $("editor-toggle");
+  const editorForm = $("editor-form");
+  const editorHeading = $("editor-heading");
+  const entryTitle = $("entry-title");
+  const entryContent = $("entry-content");
+  const entryDate = $("entry-date");
+  const entryMood = $("entry-mood");
+  const saveButton = $("save-entry");
+  const editorMessage = $("editor-message");
+
+  const searchInput = $("search-input");
+  const filterNote = $("filter-note");
+  const clearFilters = $("clear-filters");
+
+  const calendarTitle = $("calendar-title");
+  const calendarGrid = $("calendar-grid");
+  const dateResults = $("date-results");
+  const dateResultsTitle = $("date-results-title");
+  const dateResultsList = $("date-results-list");
+
+  let thoughts = [];
+  let editingId = null;
+  let selectedDate = "";
+  let calendarMonth = new Date();
+  calendarMonth = new Date(
+    calendarMonth.getFullYear(),
+    calendarMonth.getMonth(),
+    1
+  );
+
+  const moodOptions = [
+    "",
+    "😊 Happy",
+    "💭 Thoughtful",
+    "✨ Excited",
+    "🌿 Reflective",
+    "🌧️ Sad",
+    "☁️ Calm",
+    "💛 Grateful"
+  ];
+
+  function localDate(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function readableDate(value) {
+    if (!value) return "Date not set";
+    const parts = value.split("-").map(Number);
+    if (parts.length !== 3 || parts.some(n => !n)) return value;
+
+    return new Date(parts[0], parts[1] - 1, parts[2])
+      .toLocaleDateString(undefined, {
+        day:"numeric",
+        month:"long",
+        year:"numeric"
+      });
+  }
+
+  function showLogin(message = "") {
+    thoughts = [];
+    list.replaceChildren();
+    articleBody.replaceChildren();
+    editor.hidden = true;
+    privateContent.hidden = true;
+    login.hidden = false;
+    passcode.value = "";
+    loginMessage.textContent = message;
+    document.title = "My Thoughts — LaughTale";
+  }
+
+  function resetEditor() {
+    editingId = null;
+    editorForm.reset();
+    editorHeading.textContent = "New thought";
+    saveButton.textContent = "Save entry";
+    entryDate.value = localDate();
+    editorMessage.textContent = "";
+  }
+
+  async function saveAll() {
+    const response = await fetch("/api/thoughts", {
+      method:"POST",
+      credentials:"same-origin",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        action:"save",
+        thoughts
+      }),
+      cache:"no-store"
+    });
+
+    if (response.status === 401) {
+      showLogin("Your session expired. Please unlock again.");
+      throw new Error("Please unlock again.");
+    }
+
+    if (!response.ok) {
+      throw new Error("Could not save your diary. Please try again.");
+    }
+  }
+
+  function renderArticle() {
+    let id = "";
+
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      id = "";
+    }
+
+    const selected = thoughts.find(item => item.id === id);
+
+    if (!selected) {
+      listing.hidden = false;
+      article.classList.remove("active");
+      document.title = "My Thoughts — LaughTale";
+      return;
+    }
+
+    listing.hidden = true;
+    article.classList.add("active");
+    articleTitle.textContent = selected.title;
+    articleMeta.textContent = [
+      readableDate(selected.date),
+      selected.mood
+    ].filter(Boolean).join(" · ");
+
+    articleBody.replaceChildren();
+
+    String(selected.content || "").split(/\n{2,}/).forEach(paragraph => {
+      const p = document.createElement("p");
+      p.textContent = paragraph;
+      articleBody.appendChild(p);
+    });
+
+    document.title = selected.title + " — LaughTale";
+  }
+
+  function renderList() {
+    list.replaceChildren();
+
+    const query = searchInput.value.trim().toLowerCase();
+
+    const filtered = thoughts.filter(item => {
+      const matchesSearch =
+        !query ||
+        item.title.toLowerCase().includes(query) ||
+        item.content.toLowerCase().includes(query);
+
+      const matchesDate =
+        !selectedDate || item.date === selectedDate;
+
+      return matchesSearch && matchesDate;
+    });
+
+    filtered.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "topic-row";
+
+      const left = document.createElement("div");
+      left.style.flex = "1";
+      left.style.minWidth = "0";
+
+      const link = document.createElement("a");
+      link.className = "topic-link";
+      link.href = "#" + encodeURIComponent(item.id);
+
+      const name = document.createElement("span");
+      name.textContent = item.title;
+
+      const arrow = document.createElement("span");
+      arrow.className = "arrow";
+      arrow.textContent = "↗";
+
+      link.append(name, arrow);
+
+      const details = document.createElement("span");
+      details.className = "entry-details";
+      details.textContent = [
+        readableDate(item.date),
+        item.mood
+      ].filter(Boolean).join(" · ");
+
+      left.append(link, details);
+
+      const actions = document.createElement("div");
+      actions.className = "topic-actions";
+
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", () => editEntry(item));
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Delete";
+      remove.addEventListener("click", () => deleteEntry(item.id));
+
+      actions.append(edit, remove);
+      row.append(left, actions);
+      list.appendChild(row);
+    });
+
+    empty.hidden = filtered.length !== 0;
+
+    if (thoughts.length === 0) {
+      empty.textContent = "No thoughts here yet.";
+    } else if (filtered.length === 0) {
+      empty.textContent = "No entries match your search or selected date.";
+    }
+  }
+
+  function updateFilterNote() {
+    const query = searchInput.value.trim();
+    const messages = [];
+
+    if (query) messages.push(`Search: "${query}"`);
+    if (selectedDate) messages.push(`Date: ${readableDate(selectedDate)}`);
+
+    filterNote.textContent = messages.join(" · ");
+    filterNote.hidden = messages.length === 0;
+    clearFilters.hidden = messages.length === 0;
+  }
+
+  function renderCalendar() {
+    calendarGrid.replaceChildren();
+
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+
+    calendarTitle.textContent = calendarMonth.toLocaleDateString(
+      undefined,
+      {month:"long", year:"numeric"}
+    );
+
+    ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(day => {
+      const label = document.createElement("div");
+      label.className = "calendar-day-name";
+      label.textContent = day;
+      calendarGrid.appendChild(label);
+    });
+
+    const firstDay = new Date(year, month, 1);
+    const totalDays = new Date(year, month + 1, 0).getDate();
+
+    const mondayOffset = (firstDay.getDay() + 6) % 7;
+
+    for (let i = 0; i < mondayOffset; i++) {
+      const blank = document.createElement("button");
+      blank.type = "button";
+      blank.className = "calendar-day";
+      blank.disabled = true;
+      blank.setAttribute("aria-hidden", "true");
+      calendarGrid.appendChild(blank);
+    }
+
+    const today = localDate();
+
+    for (let day = 1; day <= totalDays; day++) {
+      const date = `${year}-${String(month + 1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "calendar-day";
+      button.textContent = String(day);
+
+      if (date === today) button.classList.add("today");
+      if (date === selectedDate) button.classList.add("selected");
+
+      const hasEntries = thoughts.some(item => item.date === date);
+
+      if (hasEntries) {
+        const dot = document.createElement("span");
+        dot.className = "calendar-dot";
+        dot.setAttribute("aria-hidden", "true");
+        button.appendChild(dot);
+        button.setAttribute("aria-label", `${day}, has diary entries`);
+      } else {
+        button.setAttribute("aria-label", String(day));
       }
 
-      function resetEditor() {
-        editingId = null;
-        editorForm.reset();
-        editorHeading.textContent = "New thought";
-        saveButton.textContent = "Save entry";
-        editorMessage.textContent = "";
-      }
+      button.addEventListener("click", () => {
+        selectedDate = selectedDate === date ? "" : date;
 
-      function render() {
-        let id = "";
-        try {
-          id = decodeURIComponent(location.hash.slice(1));
-        } catch {
-          id = "";
+        if (selectedDate) {
+          calendarMonth = new Date(year, month, 1);
         }
 
-        const selected = thoughts.find(item => item.id === id);
-
-        if (selected) {
-          listing.hidden = true;
-          article.classList.add("active");
-          title.textContent = selected.title;
-          body.replaceChildren();
-
-          String(selected.content || "").split(/\n{2,}/).forEach(paragraph => {
-            const p = document.createElement("p");
-            p.textContent = paragraph;
-            body.appendChild(p);
-          });
-
-          document.title = selected.title + " — LaughTale";
-        } else {
-          listing.hidden = false;
-          article.classList.remove("active");
-          document.title = "My Thoughts — LaughTale";
-        }
-      }
-
-      function editEntry(item) {
-        editingId = item.id;
-        entryTitle.value = item.title;
-        entryContent.value = item.content;
-        editorHeading.textContent = "Edit thought";
-        saveButton.textContent = "Save changes";
-        editorMessage.textContent = "";
-        editor.hidden = false;
-        listing.hidden = false;
-        article.classList.remove("active");
-        history.replaceState(null, "", "/thoughts/");
-        window.scrollTo(0, 0);
-        entryTitle.focus();
-      }
-
-      async function saveAll() {
-        const response = await fetch("/api/thoughts", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "save",
-            thoughts
-          }),
-          cache: "no-store"
-        });
-
-        if (response.status === 401) {
-          showLogin("Your session expired. Please unlock again.");
-          throw new Error("Please unlock again.");
-        }
-
-        if (!response.ok) {
-          throw new Error("Could not save your diary. Please try again.");
-        }
-      }
-
-      function renderList() {
-        list.replaceChildren();
-
-        thoughts.forEach(item => {
-          const row = document.createElement("div");
-          row.className = "topic-row";
-
-          const link = document.createElement("a");
-          link.className = "topic-link";
-          link.href = "#" + encodeURIComponent(item.id);
-
-          const name = document.createElement("span");
-          name.textContent = item.title;
-
-          const arrow = document.createElement("span");
-          arrow.className = "arrow";
-          arrow.textContent = "↗";
-          link.append(name, arrow);
-
-          const actions = document.createElement("div");
-          actions.className = "topic-actions";
-
-          const edit = document.createElement("button");
-          edit.type = "button";
-          edit.textContent = "Edit";
-          edit.addEventListener("click", () => editEntry(item));
-
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.textContent = "Delete";
-          remove.addEventListener("click", () => deleteEntry(item.id));
-
-          actions.append(edit, remove);
-          row.append(link, actions);
-          list.appendChild(row);
-        });
-
-        empty.hidden = thoughts.length !== 0;
-      }
-
-      function displayThoughts(items) {
-        if (!Array.isArray(items)) {
-          throw new Error("The diary data has an invalid format.");
-        }
-
-        thoughts = items;
+        renderCalendar();
+        renderDateResults();
         renderList();
-        login.hidden = true;
-        privateContent.hidden = false;
-        render();
+        updateFilterNote();
+      });
+
+      calendarGrid.appendChild(button);
+    }
+
+    const totalCells = mondayOffset + totalDays;
+    const trailing = (7 - totalCells % 7) % 7;
+
+    for (let i = 0; i < trailing; i++) {
+      const blank = document.createElement("button");
+      blank.type = "button";
+      blank.className = "calendar-day";
+      blank.disabled = true;
+      blank.setAttribute("aria-hidden", "true");
+      calendarGrid.appendChild(blank);
+    }
+  }
+
+  function renderDateResults() {
+    dateResultsList.replaceChildren();
+    dateResults.hidden = !selectedDate;
+
+    if (!selectedDate) return;
+
+    dateResultsTitle.textContent = `Entries for ${readableDate(selectedDate)}`;
+
+    const matches = thoughts.filter(item => item.date === selectedDate);
+
+    if (matches.length === 0) {
+      const message = document.createElement("p");
+      message.className = "empty";
+      message.textContent = "No entries on this date.";
+      dateResultsList.appendChild(message);
+      return;
+    }
+
+    matches.forEach(item => {
+      const link = document.createElement("a");
+      link.className = "date-entry";
+      link.href = "#" + encodeURIComponent(item.id);
+      link.textContent = item.title;
+      dateResultsList.appendChild(link);
+    });
+  }
+
+  function render() {
+    renderArticle();
+    renderList();
+    renderCalendar();
+    renderDateResults();
+    updateFilterNote();
+  }
+
+  function editEntry(item) {
+    editingId = item.id;
+    entryTitle.value = item.title;
+    entryContent.value = item.content;
+    entryDate.value = item.date || localDate();
+    entryMood.value = moodOptions.includes(item.mood || "") ? (item.mood || "") : "";
+
+    editorHeading.textContent = "Edit thought";
+    saveButton.textContent = "Save changes";
+    editorMessage.textContent = "";
+    editor.hidden = false;
+    listing.hidden = false;
+    article.classList.remove("active");
+
+    history.replaceState(null, "", "/thoughts/");
+    window.scrollTo(0, 0);
+    entryTitle.focus();
+  }
+
+  async function deleteEntry(id) {
+    const item = thoughts.find(entry => entry.id === id);
+    if (!item) return;
+
+    if (!confirm("Delete this thought permanently?")) return;
+
+    const previous = [...thoughts];
+    thoughts = thoughts.filter(entry => entry.id !== id);
+
+    try {
+      await saveAll();
+      history.replaceState(null, "", "/thoughts/");
+      render();
+      editorMessage.textContent = "Entry deleted.";
+    } catch (error) {
+      thoughts = previous;
+      render();
+      alert(error.message);
+    }
+  }
+
+  async function loadThoughts() {
+    const response = await fetch("/api/thoughts", {
+      method:"GET",
+      credentials:"same-origin",
+      cache:"no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("Couldn't load your thoughts.");
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.thoughts)) {
+      throw new Error("The diary data has an invalid format.");
+    }
+
+    thoughts = data.thoughts;
+
+    // Give older entries today's date if they don't have one.
+    let migrated = false;
+    const today = localDate();
+
+    thoughts = thoughts.map(item => {
+      if (!item.date) {
+        migrated = true;
+        return {...item, date:today, mood:item.mood || ""};
       }
 
-      async function loadThoughts() {
-        const response = await fetch("/api/thoughts", {
-          method: "GET",
-          credentials: "same-origin",
-          cache: "no-store"
-        });
+      return {...item, mood:item.mood || ""};
+    });
 
-        if (!response.ok) {
-          throw new Error("Couldn't load your thoughts.");
-        }
+    login.hidden = true;
+    privateContent.hidden = false;
 
-        const data = await response.json();
-        displayThoughts(data.thoughts);
+    if (migrated) {
+      try {
+        await saveAll();
+      } catch {
+        loginMessage.textContent =
+          "Your older entries loaded, but their dates could not be saved. Please try again.";
+      }
+    }
+
+    render();
+  }
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    loginButton.disabled = true;
+    loginMessage.textContent = "Checking passcode…";
+
+    try {
+      const response = await fetch("/api/thoughts", {
+        method:"POST",
+        credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          action:"login",
+          password:passcode.value
+        }),
+        cache:"no-store"
+      });
+
+      if (!response.ok) {
+        loginMessage.textContent = "Incorrect passcode. Please try again.";
+        passcode.value = "";
+        passcode.focus();
+        return;
       }
 
-      async function deleteEntry(id) {
-        const item = thoughts.find(entry => entry.id === id);
-        if (!item) return;
+      passcode.value = "";
+      await loadThoughts();
+    } catch {
+      loginMessage.textContent = "Something went wrong. Please try again.";
+    } finally {
+      loginButton.disabled = false;
+    }
+  });
 
-        if (!confirm("Delete this thought permanently?")) return;
+  editorToggle.addEventListener("click", () => {
+    if (editor.hidden) {
+      resetEditor();
+      editor.hidden = false;
+      editorToggle.textContent = "Close Editor";
+      entryTitle.focus();
+    } else {
+      resetEditor();
+      editor.hidden = true;
+      editorToggle.textContent = "Edit Diary";
+    }
+  });
 
-        const previous = [...thoughts];
-        thoughts = thoughts.filter(entry => entry.id !== id);
+  editorForm.addEventListener("submit", async event => {
+    event.preventDefault();
 
-        try {
-          await saveAll();
-          renderList();
-          history.replaceState(null, "", "/thoughts/");
-          render();
-          editorMessage.textContent = "Entry deleted.";
-        } catch (error) {
-          thoughts = previous;
-          renderList();
-          alert(error.message);
-        }
-      }
+    const newTitle = entryTitle.value.trim();
+    const newContent = entryContent.value.trim();
+    const newDate = entryDate.value;
+    const newMood = entryMood.value;
 
-      form.addEventListener("submit", async event => {
-        event.preventDefault();
-        loginButton.disabled = true;
-        loginMessage.textContent = "Checking passcode…";
+    if (!newTitle || !newContent || !newDate) {
+      editorMessage.textContent = "Please fill in the title, thoughts and date.";
+      return;
+    }
 
-        try {
-          const response = await fetch("/api/thoughts", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "login",
-              password: passcode.value
-            }),
-            cache: "no-store"
-          });
+    const previous = [...thoughts];
 
-          if (!response.ok) {
-            loginMessage.textContent = "Incorrect passcode. Please try again.";
-            passcode.value = "";
-            passcode.focus();
-            return;
-          }
-
-          passcode.value = "";
-          await loadThoughts();
-        } catch {
-          loginMessage.textContent = "Something went wrong. Please try again.";
-        } finally {
-          loginButton.disabled = false;
-        }
+    if (editingId) {
+      thoughts = thoughts.map(item =>
+        item.id === editingId
+          ? {
+              ...item,
+              title:newTitle,
+              content:newContent,
+              date:newDate,
+              mood:newMood
+            }
+          : item
+      );
+    } else {
+      thoughts.unshift({
+        id:crypto.randomUUID(),
+        title:newTitle,
+        content:newContent,
+        date:newDate,
+        mood:newMood
       });
+    }
 
-      editorToggle.addEventListener("click", () => {
-        resetEditor();
-        editor.hidden = !editor.hidden;
-        editorToggle.textContent = editor.hidden ? "Edit Diary" : "Close Editor";
+    saveButton.disabled = true;
+    editorMessage.textContent = "Saving…";
 
-        if (!editor.hidden) {
-          editorHeading.textContent = "New thought";
-          entryTitle.focus();
-        }
+    try {
+      await saveAll();
+      resetEditor();
+      editor.hidden = true;
+      editorToggle.textContent = "Edit Diary";
+      history.replaceState(null, "", "/thoughts/");
+      render();
+    } catch (error) {
+      thoughts = previous;
+      render();
+      editorMessage.textContent = error.message;
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  $("cancel-edit").addEventListener("click", () => {
+    resetEditor();
+    editor.hidden = true;
+    editorToggle.textContent = "Edit Diary";
+  });
+
+  searchInput.addEventListener("input", () => {
+    renderList();
+    updateFilterNote();
+  });
+
+  clearFilters.addEventListener("click", () => {
+    searchInput.value = "";
+    selectedDate = "";
+    render();
+  });
+
+  $("previous-month").addEventListener("click", () => {
+    calendarMonth = new Date(
+      calendarMonth.getFullYear(),
+      calendarMonth.getMonth() - 1,
+      1
+    );
+    renderCalendar();
+  });
+
+  $("next-month").addEventListener("click", () => {
+    calendarMonth = new Date(
+      calendarMonth.getFullYear(),
+      calendarMonth.getMonth() + 1,
+      1
+    );
+    renderCalendar();
+  });
+
+  $("lock-button").addEventListener("click", async () => {
+    try {
+      await fetch("/api/thoughts", {
+        method:"POST",
+        credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"logout"}),
+        cache:"no-store"
       });
+    } finally {
+      history.replaceState(null, "", "/thoughts/");
+      showLogin("Your thoughts are locked.");
+    }
+  });
 
-      editorForm.addEventListener("submit", async event => {
-        event.preventDefault();
+  $("all-thoughts").addEventListener("click", event => {
+    event.preventDefault();
+    history.pushState(null, "", "/thoughts/");
+    render();
+    window.scrollTo(0, 0);
+  });
 
-        const newTitle = entryTitle.value.trim();
-        const newContent = entryContent.value.trim();
+  window.addEventListener("hashchange", render);
 
-        if (!newTitle || !newContent) {
-          editorMessage.textContent = "Please fill in both fields.";
-          return;
-        }
+})();
+</script>
 
-        const previous = [...thoughts];
-
-        if (editingId) {
-          thoughts = thoughts.map(item =>
-            item.id === editingId
-              ? { ...item, title: newTitle, content: newContent }
-              : item
-          );
-        } else {
-          thoughts.unshift({
-            id: crypto.randomUUID(),
-            title: newTitle,
-            content: newContent
-          });
-        }
-
-        saveButton.disabled = true;
-        editorMessage.textContent = "Saving…";
-
-        try {
-          await saveAll();
-          renderList();
-          resetEditor();
-          editor.hidden = true;
-          editorToggle.textContent = "Edit Diary";
-          history.replaceState(null, "", "/thoughts/");
-          render();
-          editorMessage.textContent = "Saved successfully.";
-        } catch (error) {
-          thoughts = previous;
-          renderList();
-          editorMessage.textContent = error.message;
-        } finally {
-          saveButton.disabled = false;
-        }
-      });
-
-      document.getElementById("cancel-edit").addEventListener("click", () => {
-        resetEditor();
-        editor.hidden = true;
-        editorToggle.textContent = "Edit Diary";
-      });
-
-      document.getElementById("lock-button").addEventListener("click", async () => {
-        try {
-          await fetch("/api/thoughts", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "logout" }),
-            cache: "no-store"
-          });
-        } finally {
-          history.replaceState(null, "", "/thoughts/");
-          showLogin("Your thoughts are locked.");
-        }
-      });
-
-      document.getElementById("all-thoughts").addEventListener("click", event => {
-        event.preventDefault();
-        history.pushState(null, "", "/thoughts/");
-        render();
-        window.scrollTo(0, 0);
-      });
-
-      window.addEventListener("hashchange", render);
-    })();
-  </script>
 </body>
 </html>
