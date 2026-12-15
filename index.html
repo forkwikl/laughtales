@@ -91,240 +91,28 @@ blockquote footer{
 .thoughts:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
 
-  /* Gentle ocean */
-.ocean{
-  position:fixed;
-  bottom:0;
-  left:0;
-  width:100%;
-  height:120px;
-  overflow:hidden;
+/* ---------- Sea + ship ---------- */
+#sea-back, #sea-front{
+  position:fixed; left:0; bottom:0; width:100%;
   pointer-events:none;
-  z-index:0;
-  background:linear-gradient(
-    to top,
-    rgba(91,151,169,.13),
-    rgba(91,151,169,0)
-  );
 }
+#sea-back{ z-index:0; }
+#sea-front{ z-index:2; }   /* sits in front of the ship so water covers the hull */
 
-.waves{
-  position:absolute;
-  bottom:0;
-  left:0;
-  width:200%;
-  height:100px;
-  fill:none;
-  stroke-width:1;
-  animation:wave-drift 12s linear infinite;
-}
-
-.waves path:nth-child(1){
-  fill:rgba(91,151,169,.10);
-  stroke:rgba(73,130,151,.30);
-}
-
-.waves path:nth-child(2){
-  fill:rgba(91,151,169,.15);
-  stroke:rgba(73,130,151,.38);
-}
-
-.waves path:nth-child(3){
-  fill:rgba(91,151,169,.20);
-  stroke:rgba(73,130,151,.45);
-}
-
-@keyframes wave-drift{
-  from{transform:translateX(0)}
-  to{transform:translateX(-50%)}
-}
-
-/* Rising bubbles */
-.bubble{
-  position:absolute;
-  bottom:-12px;
-  width:5px;
-  height:5px;
-  border:1px solid rgba(27,27,27,.16);
-  border-radius:50%;
-  animation:bubble-rise 9s linear infinite;
-}
-
-.bubble-one{left:15%;animation-delay:0s}
-.bubble-two{left:38%;animation-delay:3s;width:4px;height:4px}
-.bubble-three{left:68%;animation-delay:5s}
-.bubble-four{left:88%;animation-delay:1.5s;width:6px;height:6px}
-
-@keyframes bubble-rise{
-  0%{transform:translateY(0);opacity:0}
-  15%{opacity:.45}
-  85%{opacity:.25}
-  100%{transform:translateY(-110px);opacity:0}
-}
-
-@media(prefers-reduced-motion:reduce){
-  .waves,.bubble{animation:none}
-}
-
-
-
-  /* Oro Jackson */
-.boat{
-  position:fixed;
-  left:0;
-  bottom:42px;
-  width:clamp(115px,18vw,190px);
-  height:auto;
-  opacity:0;
+#ship{
+  position:fixed; left:0; top:0; z-index:2;
+  width:200px; height:auto;
+  opacity:0;                         /* appears the first time you spin the wheel */
+  transform:translate3d(-9999px,0,0);
+  transform-origin:50% 85%;          /* rocks around the hull, not the sails */
   pointer-events:none;
-  z-index:2;
-  transform:translateX(-100%);
-  transform-origin:50% 80%;
+  user-select:none; -webkit-user-drag:none;
   will-change:transform;
 }
 
-@keyframes sail-across{
-  0%{
-    transform:translateX(-100%);
-  }
-  100%{
-    transform:translateX(100vw);
-  }
-}
-
-.boat.stopped{
-  animation-play-state:paused;
-}
-
-@keyframes sail-across{
-  from{transform:translateX(-100%)}
-  to{transform:translateX(100vw)}
-}
-
-  /* Ocean wake behind the ship */
-.boat-container{
-  position:fixed;
-  left:0;
-  bottom:42px;
-  width:clamp(115px,18vw,190px);
-  height:auto;
-  z-index:2;
-  pointer-events:none;
-  opacity:0;
-  transform:translateX(-100%);
-}
-
-.boat-container.active{
-  opacity:1;
-  animation:sail-across 18s linear infinite;
-}
-
-.boat-wake{
-  .boat-container.active .boat-wake{
-  opacity:1;
-  animation:wake-ripple 1.4s ease-in-out infinite alternate;
-}
-  z-index:3;
-  position:absolute;
-  left:-55px;
-  bottom:0;
-  width:125%;
-  height:45px;
-  opacity:0;
-  background:
-    radial-gradient(ellipse at 15% 55%,rgba(255,255,255,.9),transparent 45%),
-    radial-gradient(ellipse at 35% 65%,rgba(220,245,250,.8),transparent 50%),
-    radial-gradient(ellipse at 60% 45%,rgba(130,195,210,.5),transparent 60%),
-    radial-gradient(ellipse at 85% 60%,rgba(255,255,255,.8),transparent 45%);
-  filter:blur(3px);
-}
-
-/* Water splashes around the ship */
-.boat-wake::before,
-.boat-wake::after{
-  content:"";
-  position:absolute;
-  bottom:5px;
-  width:45px;
-  height:22px;
-  border-radius:50%;
-  background:radial-gradient(
-    ellipse,
-    rgba(255,255,255,.9) 0%,
-    rgba(210,240,245,.6) 45%,
-    transparent 75%
-  );
-  filter:blur(2px);
-  animation:sea-splash .8s ease-in-out infinite alternate;
-}
-
-.boat-wake::after{
-  left:55%;
-  animation-delay:.4s;
-}
-
-.boat-wake::before{
-  left:10%;
-}
-
-@keyframes sea-splash{
-  from{
-    transform:translateY(3px) scale(.7);
-    opacity:.35;
-  }
-  to{
-    transform:translateY(-9px) scale(1.3);
-    opacity:1;
-  }
-}
-
-.boat-container .boat{
-  position:relative;
-  left:auto;
-  bottom:auto;
-  width:100%;
-  opacity:1;
-  transform:none;
-}
-
-.boat-container img{
-  display:block;
-  height:auto;
-  z-index:4;
-  animation:boat-rock 2.4s ease-in-out infinite;
-}
-
-@keyframes boat-rock{
-  0%,100%{
-    transform:translateY(0) rotate(0deg);
-  }
-  18%{
-    transform:translateY(-8px) rotate(-2.5deg);
-  }
-  35%{
-    transform:translateY(-2px) rotate(1deg);
-  }
-  55%{
-    transform:translateY(6px) rotate(2.5deg);
-  }
-  72%{
-    transform:translateY(-4px) rotate(-1.5deg);
-  }
-  88%{
-    transform:translateY(2px) rotate(1deg);
-  }
-}
-
-@keyframes wake-ripple{
-  from{
-    transform:scaleX(.8);
-    opacity:.4;
-  }
-  to{
-    transform:scaleX(1.2);
-    opacity:1;
-  }
-}
+/* water is darker now, so make the bottom-left link readable */
+.thoughts{ color:rgba(255,255,255,.9); text-shadow:0 1px 3px rgba(0,0,0,.35); }
+.thoughts:hover{ color:#fff; }
 
 </style>
 </head>
@@ -339,25 +127,19 @@ blockquote footer{
   </blockquote>
 </main> 
 
+  <canvas id="sea-back"></canvas>
+<img id="ship" src="/oro-jackson.png" alt="Oro Jackson" draggable="false">
+<canvas id="sea-front"></canvas>
   
 
-  <!-- LaughTale ocean -->
-<div class="ocean" aria-hidden="true">
-  <svg class="waves" viewBox="0 0 1440 100" preserveAspectRatio="none">
-  <path d="M0 42 C120 12 240 70 360 42 S600 70 720 42 S960 12 1080 42 S1320 70 1440 42 L1440 100 L0 100 Z"/>
-  <path d="M0 58 C120 32 240 82 360 58 S600 82 720 58 S960 32 1080 58 S1320 82 1440 58 L1440 100 L0 100 Z"/>
-  <path d="M0 72 C120 52 240 92 360 72 S600 92 720 72 S960 52 1080 72 S1320 92 1440 72 L1440 100 L0 100 Z"/>
-</svg>
+
   <span class="bubble bubble-one"></span>
   <span class="bubble bubble-two"></span>
   <span class="bubble bubble-three"></span>
   <span class="bubble bubble-four"></span>
 </div>
 
- <div class="boat-container">
-  <div class="boat-wake"></div>
-  <img class="boat" src="/oro-jackson.png" alt="Oro Jackson">
-</div>
+
   
 <a class="x" href="https://twitter.com/LaughTalesx" target="_blank" rel="noopener noreferrer" aria-label="LaughTale on X (@LaughTalesx)">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
@@ -370,8 +152,6 @@ blockquote footer{
   const wheel = document.querySelector(".wheel");
   if (!wheel) return;
 
-const boat = document.querySelector(".boat");
-const boatContainer = document.querySelector(".boat-container");
   
   // The original CSS animation completed one turn every 180 seconds.
   const IDLE_SPEED = 360 / 180; // degrees per second, clockwise
@@ -544,14 +324,7 @@ const boatContainer = document.querySelector(".boat-container");
     angle = (angle + delta) % 360;
     wheel.style.transform = "rotate(" + angle.toFixed(3) + "deg)";
 
- if (boatContainer) {
-  if (Math.abs(boost) > 20) {
-    boatContainer.classList.add("active");
-    boatContainer.style.animationPlayState = "running";
-  } else if (boatContainer.classList.contains("active")) {
-    boatContainer.style.animationPlayState = "paused";
-  }
-}
+if (window.seaUpdate) window.seaUpdate(now, dt, boost);
 
 
     const level = Math.min(Math.abs(boost) / 500, 1);
@@ -583,29 +356,248 @@ const boatContainer = document.querySelector(".boat-container");
 
 <script>
 (() => {
-  const music = document.getElementById("laughtale-music");
-  music.volume = 0.10;
+  const back  = document.getElementById("sea-back");
+  const front = document.getElementById("sea-front");
+  const ship  = document.getElementById("ship");
+  if (!back || !front || !ship) return;
 
-  async function startMusic() {
-    if (!music.paused) return;
+  const bctx = back.getContext("2d");
+  const fctx = front.getContext("2d");
 
-    try {
-      await music.play();
-      document.removeEventListener("click", startMusic);
-      document.removeEventListener("keydown", startMusic);
-      document.removeEventListener("touchstart", startMusic);
-    } catch (error) {
-      console.log("Waiting for another interaction.");
+  let W = 0, H = 0, DPR = 1;
+  let shipW = 200, shipH = 133, aspect = 1.5;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = Math.round(Math.min(300, Math.max(190, window.innerHeight * 0.34)));
+    [back, front].forEach(c => {
+      c.width  = Math.round(W * DPR);
+      c.height = Math.round(H * DPR);
+      c.style.width  = W + "px";
+      c.style.height = H + "px";
+    });
+    bctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    shipW = Math.max(150, Math.min(280, W * 0.22));
+    shipH = shipW / aspect;
+    ship.style.width = shipW + "px";
+  }
+  ship.addEventListener("load", () => {
+    if (ship.naturalWidth) aspect = ship.naturalWidth / ship.naturalHeight;
+    resize();
+  });
+  window.addEventListener("resize", resize);
+  resize();
+
+  /* ---------- waves ---------- */
+  // three stacked swells: big slow one, medium, small choppy one
+  const SWELLS = [
+    { a: 11, len: 560, speed: 1.0, ph: 0.0 },
+    { a: 6,  len: 280, speed: 1.7, ph: 2.1 },
+    { a: 3,  len: 140, speed: 2.6, ph: 4.2 },
+  ];
+  let rough = 0; // 0 = calm, 1 = sailing hard (waves get bigger)
+
+  function surf(x, t, base, k, phase) {
+    const amp = (1 + rough * 0.9) * k;
+    let y = base;
+    for (const s of SWELLS) {
+      y += Math.sin((x / s.len) * 6.2832 - t * s.speed + s.ph + phase) * s.a * amp;
     }
+    return y;
   }
 
-  // Try autoplay first
-  startMusic();
+  const LAYERS = {
+    far:  { base: .36, k: .55, ph: 1.7, top: "rgba(168,210,226,.60)", bot: "rgba(125,181,205,.60)", foam: .15 },
+    mid:  { base: .43, k: .75, ph: 3.4, top: "rgba(120,182,206,.80)", bot: "rgba(72,132,167,.85)",  foam: .25 },
+    main: { base: .50, k: 1.0, ph: 0.0, top: "rgba(80,147,178,.92)",  bot: "rgba(40,95,131,.95)",   foam: .35 }, // ship rides this one
+    near: { base: .50, k: 1.0, ph: 0.0, off: -5, top: "rgba(58,125,160,.78)", bot: "rgba(25,75,110,.92)", foam: .5 }, // drawn OVER the hull
+    deep: { base: .68, k: 1.15, ph: 2.6, top: "rgba(40,100,138,.96)",  bot: "rgba(18,60,95,1)",     foam: .4 },
+  };
 
-  // Retry after the visitor interacts
-  document.addEventListener("click", startMusic);
-  document.addEventListener("keydown", startMusic);
-  document.addEventListener("touchstart", startMusic);
+  function layerY(L, x, t) {
+    let y = surf(x, t, H * L.base, L.k, L.ph);
+    if (L.off) y += L.off + Math.sin(x / 85 - t * 2.3 + 1) * 2.5 * (1 + rough);
+    return y;
+  }
+
+  function drawLayer(ctx, L, t) {
+    const step = 5;
+    const g = ctx.createLinearGradient(0, H * L.base - 20, 0, H);
+    g.addColorStop(0, L.top);
+    g.addColorStop(1, L.bot);
+
+    const ys = [];
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W + step; x += step) {
+      const y = layerY(L, x, t);
+      ys.push(y);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W + step, H);
+    ctx.closePath();
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // bright surface line
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(255,255,255," + L.foam + ")";
+    ctx.beginPath();
+    ys.forEach((y, i) => i ? ctx.lineTo(i * step, y) : ctx.moveTo(0, y));
+    ctx.stroke();
+
+    // white foam caps on the highest crests
+    const amp = (1 + rough * 0.9) * L.k;
+    const base = H * L.base;
+    ctx.fillStyle = "#fff";
+    for (let i = 0; i < ys.length; i++) {
+      const lift = base - ys[i] - 12 * amp;
+      if (lift > 0) {
+        ctx.globalAlpha = Math.min(lift / (5 * amp), 1) * L.foam * 2 * (0.5 + rough);
+        ctx.fillRect(i * step - 1, ys[i] - 1, step + 1, 2.5 + lift * 0.15);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- ship + particles ---------- */
+  let shipX = -9999, vel = 0, appeared = false;
+  let pitch = 0, heave = null;
+  const spray = [];   // flying droplets
+  const foam  = [];   // foam patches on the surface / wake
+  let sprayAcc = 0, foamAcc = 0, crestAcc = 0;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  window.seaUpdate = function (now, dt, boost) {
+    const t = now / 1000;
+
+    // sea gets rougher the faster the ship goes
+    const speedLevel = clamp(Math.abs(vel) / 450, 0, 1);
+    rough += (speedLevel - rough) * (1 - Math.exp(-1.3 * dt));
+
+    // first spin: ship enters from the side you're sailing toward
+    if (!appeared && Math.abs(boost) > 20) {
+      appeared = true;
+      shipX = boost > 0 ? -shipW * 1.05 : W + shipW * 0.05;
+      ship.style.opacity = 1;
+    }
+
+    if (appeared) {
+      // speed follows the wheel with some inertia (negative boost = reverse)
+      vel += (boost * 0.75 - vel) * (1 - Math.exp(-1.6 * dt));
+      if (Math.abs(vel) < 0.5 && Math.abs(boost) < 1) vel = 0;
+      shipX += vel * dt;
+
+      // wrap around when fully off screen
+      if (shipX > W)           shipX = -shipW * 1.05;
+      if (shipX < -shipW * 1.1) shipX = W;
+
+      // ---- ride the wave: height + tilt come from the water under the hull ----
+      const M  = LAYERS.main;
+      const cx = shipX + shipW * 0.5;
+      const yC = layerY(M, cx, t);
+      const yB = layerY(M, shipX + shipW * 0.8, t); // bow
+      const yS = layerY(M, shipX + shipW * 0.2, t); // stern
+
+      let targetPitch = Math.atan2(yB - yS, shipW * 0.6) * 57.3 * 0.95; // follow wave slope
+      targetPitch -= clamp(vel * 0.004, -3, 3);                          // bow lifts when speeding forward
+      targetPitch += Math.sin(t * 0.9) * 0.8 * (1 + rough);              // extra slow rolling
+
+      if (heave === null) heave = yC;
+      heave += (yC - heave) * (1 - Math.exp(-14 * dt));
+      pitch += (targetPitch - pitch) * (1 - Math.exp(-7 * dt));
+
+      const sway = Math.sin(t * 0.7) * 2;
+      const top  = (window.innerHeight - H) + heave - shipH + shipH * 0.1; // hull sits slightly in the water
+      ship.style.transform =
+        "translate3d(" + (shipX + sway).toFixed(1) + "px," + top.toFixed(1) + "px,0) rotate(" + pitch.toFixed(2) + "deg)";
+
+      // ---- splashes + wake ----
+      const sp   = Math.abs(vel);
+      const dir  = vel >= 0 ? 1 : -1;
+      const lead  = dir > 0 ? shipX + shipW * 0.93 : shipX + shipW * 0.10; // front of the movement
+      const trail = dir > 0 ? shipX + shipW * 0.12 : shipX + shipW * 0.90; // back of the movement
+
+      if (sp > 25) {
+        sprayAcc += dt * (sp / 8);
+        while (sprayAcc >= 1 && spray.length < 450) {
+          sprayAcc--;
+          spray.push({
+            x: lead + rnd(-6, 6),
+            y: layerY(LAYERS.near, lead, t),
+            vx: dir * rnd(-10, 90) * (0.4 + speedLevel),
+            vy: -rnd(70, 260) * (0.5 + speedLevel),
+            age: 0, life: rnd(0.45, 0.95), r: rnd(1, 3.2),
+          });
+        }
+      }
+      foamAcc += dt * (sp / 6 + 2);
+      while (foamAcc >= 1 && foam.length < 220) {
+        foamAcc--;
+        const fx = Math.random() < 0.6
+          ? trail - dir * Math.random() * 40                 // wake behind the ship
+          : shipX + shipW * (0.1 + Math.random() * 0.8);     // foam hugging the hull
+        foam.push({ x: fx, age: 0, life: rnd(1.4, 3.0), size: rnd(6, 18) });
+      }
+    }
+
+    // waves crashing on their own when it's rough
+    if (rough > 0.25) {
+      crestAcc += dt * rough * 30;
+      while (crestAcc >= 1 && spray.length < 450) {
+        crestAcc--;
+        const x = Math.random() * W;
+        const y = layerY(LAYERS.near, x, t);
+        if (y < H * LAYERS.near.base - 10 * (1 + rough * 0.9)) {
+          spray.push({ x, y, vx: rnd(10, 40), vy: -rnd(30, 90), age: 0, life: rnd(0.4, 0.8), r: rnd(0.8, 2) });
+        }
+      }
+    }
+
+    // update particles
+    for (let i = spray.length - 1; i >= 0; i--) {
+      const p = spray[i];
+      p.age += dt; p.vy += 520 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.age > p.life) spray.splice(i, 1);
+    }
+    for (let i = foam.length - 1; i >= 0; i--) {
+      const f = foam[i];
+      f.age += dt; f.x += 14 * dt; // drifts with the swell
+      if (f.age > f.life) foam.splice(i, 1);
+    }
+
+    /* ---------- draw ---------- */
+    bctx.clearRect(0, 0, W, H);
+    drawLayer(bctx, LAYERS.far,  t);
+    drawLayer(bctx, LAYERS.mid,  t);
+    drawLayer(bctx, LAYERS.main, t);
+
+    fctx.clearRect(0, 0, W, H);
+    drawLayer(fctx, LAYERS.near, t);
+
+    fctx.fillStyle = "#fff";
+    for (const f of foam) {
+      const k = f.age / f.life;
+      fctx.globalAlpha = (1 - k) * 0.6;
+      fctx.beginPath();
+      fctx.ellipse(f.x, layerY(LAYERS.near, f.x, t) + 1, f.size * (1 + k * 0.6), 2 + f.size * 0.12, 0, 0, 6.2832);
+      fctx.fill();
+    }
+
+    drawLayer(fctx, LAYERS.deep, t);
+
+    for (const p of spray) {
+      fctx.globalAlpha = (1 - p.age / p.life) * 0.9;
+      fctx.beginPath();
+      fctx.arc(p.x, p.y, p.r, 0, 6.2832);
+      fctx.fill();
+    }
+    fctx.globalAlpha = 1;
+  };
 })();
 </script>
 
