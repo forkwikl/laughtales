@@ -301,8 +301,9 @@ blockquote footer{
 </script>
 
   
+
 <!-- LaughTale Automatic Background Music -->
-<audio id="laughtale-music" autoplay loop preload="auto">
+<audio id="laughtale-music" loop preload="auto">
   <source src="/laughtale.mp3" type="audio/mpeg">
 </audio>
 
@@ -311,13 +312,29 @@ blockquote footer{
   const music = document.getElementById("laughtale-music");
   music.volume = 0.35;
 
-  // Try to start the music automatically
-  music.play().catch(() => {
-    // Some browsers block autoplay with sound
-    console.log("Autoplay was blocked by the browser.");
-  });
+  async function startMusic() {
+    if (!music.paused) return;
+
+    try {
+      await music.play();
+      document.removeEventListener("click", startMusic);
+      document.removeEventListener("keydown", startMusic);
+      document.removeEventListener("touchstart", startMusic);
+    } catch (error) {
+      console.log("Waiting for another interaction.");
+    }
+  }
+
+  // Try autoplay first
+  startMusic();
+
+  // Retry after the visitor interacts
+  document.addEventListener("click", startMusic);
+  document.addEventListener("keydown", startMusic);
+  document.addEventListener("touchstart", startMusic);
 })();
 </script>
+
 
   
 </body>
