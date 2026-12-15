@@ -26,35 +26,47 @@
     h1 { font-weight:400; font-size:clamp(2.4rem,7vw,4rem); line-height:1; margin:0 0 14px; }
     .intro { color:var(--muted); font-style:italic; font-size:1.1rem; margin:0 0 48px; }
     .topic-list { border-top:1px solid var(--line); }
-    .topic-link {
-      display:flex; justify-content:space-between; align-items:baseline; gap:20px;
-      padding:20px 2px; border-bottom:1px solid var(--line); text-decoration:none;
-      font-size:clamp(1.25rem,3vw,1.55rem); transition:padding .18s ease,color .18s ease;
+    .topic-row {
+      display:flex; justify-content:space-between; align-items:center;
+      gap:12px; padding:17px 2px; border-bottom:1px solid var(--line);
     }
-    .topic-link:hover { padding-left:9px; color:#666; }
+    .topic-link {
+      flex:1; display:flex; justify-content:space-between; align-items:baseline;
+      gap:15px; text-decoration:none; font-size:clamp(1.2rem,3vw,1.5rem);
+    }
+    .topic-link:hover { color:#666; }
     .arrow { color:#aaa; font-size:1rem; }
+    .topic-actions { display:flex; gap:7px; }
     .article { display:none; }
     .article.active { display:block; }
     .article h1 { max-width:16ch; margin-bottom:18px; }
-    .article .body { margin-top:38px; font-size:clamp(1.15rem,2.4vw,1.35rem); line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .article .body { margin-top:38px; font-size:clamp(1.15rem,2.4vw,1.35rem); line-height:1.75; overflow-wrap:anywhere; }
     .article .body p { margin:0 0 1.35em; }
     .empty,.message { color:var(--muted); font-style:italic; font-size:1.15rem; }
     footer { margin-top:80px; color:var(--muted); font-style:italic; font-size:.95rem; }
-    input {
-      display:block; width:100%; max-width:360px; padding:13px 2px;
+    input,textarea {
+      display:block; width:100%; padding:13px 2px;
       border:0; border-bottom:1px solid var(--line); border-radius:0;
-      background:transparent; color:var(--ink); font:1.2rem "EB Garamond",Georgia,serif;
-      margin:24px 0;
+      background:transparent; color:var(--ink);
+      font:1.2rem "EB Garamond",Georgia,serif; margin:12px 0 25px;
     }
+    textarea { min-height:220px; line-height:1.6; resize:vertical; }
     button {
       border:1px solid var(--line); background:white; color:var(--ink);
-      padding:10px 18px; font:italic 1rem "EB Garamond",Georgia,serif;
+      padding:9px 15px; font:italic 1rem "EB Garamond",Georgia,serif;
       cursor:pointer;
     }
     button:hover { border-color:var(--ink); }
     button:disabled { opacity:.5; cursor:wait; }
-    .lock-button { float:right; margin-top:8px; }
-    a:focus-visible,button:focus-visible,input:focus-visible { outline:2px solid var(--ink); outline-offset:5px; }
+    .toolbar { display:flex; justify-content:flex-end; gap:9px; margin-bottom:28px; }
+    .editor { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:25px 0; margin-bottom:45px; }
+    .editor h2 { font-size:1.8rem; font-weight:400; margin:0 0 25px; }
+    .editor label { font-size:1.1rem; }
+    .editor-buttons { display:flex; gap:10px; flex-wrap:wrap; }
+    .lock-button { float:right; }
+    a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible {
+      outline:2px solid var(--ink); outline-offset:5px;
+    }
     [hidden] { display:none !important; }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; } }
   </style>
@@ -62,7 +74,7 @@
 <body>
   <main class="page">
     <nav class="topline" aria-label="Main navigation">
-      <a class="back" href="/" aria-label="Back to LaughTale home">← LaughTale</a>
+      <a class="back" href="/">← LaughTale</a>
       <a class="home" href="/">home</a>
     </nav>
 
@@ -79,9 +91,32 @@
 
     <section id="private-content" hidden>
       <button class="lock-button" id="lock-button" type="button">Lock</button>
-      <section id="listing" aria-labelledby="page-title">
-        <h1 id="page-title">My Thoughts</h1>
+
+      <section id="listing">
+        <h1>My Thoughts</h1>
         <p class="intro">Notes, ideas, and things worth thinking about.</p>
+
+        <div class="toolbar">
+          <button id="editor-toggle" type="button">Edit Diary</button>
+        </div>
+
+        <section class="editor" id="editor" hidden>
+          <h2 id="editor-heading">New thought</h2>
+          <form id="editor-form">
+            <label for="entry-title">Title</label>
+            <input id="entry-title" maxlength="200" required>
+
+            <label for="entry-content">Your thoughts</label>
+            <textarea id="entry-content" maxlength="50000" required></textarea>
+
+            <div class="editor-buttons">
+              <button id="save-entry" type="submit">Save entry</button>
+              <button id="cancel-edit" type="button">Cancel</button>
+            </div>
+          </form>
+          <p class="message" id="editor-message" role="status"></p>
+        </section>
+
         <div class="topic-list" id="topic-list"></div>
         <p class="empty" id="empty-message" hidden>No thoughts here yet.</p>
       </section>
@@ -110,17 +145,37 @@
       const article = document.getElementById("article");
       const title = document.getElementById("article-title");
       const body = document.getElementById("article-body");
-      const thoughts = [];
+
+      const editor = document.getElementById("editor");
+      const editorToggle = document.getElementById("editor-toggle");
+      const editorForm = document.getElementById("editor-form");
+      const editorHeading = document.getElementById("editor-heading");
+      const entryTitle = document.getElementById("entry-title");
+      const entryContent = document.getElementById("entry-content");
+      const saveButton = document.getElementById("save-entry");
+      const editorMessage = document.getElementById("editor-message");
+
+      let thoughts = [];
+      let editingId = null;
 
       function showLogin(message = "") {
-        thoughts.length = 0;
+        thoughts = [];
         list.replaceChildren();
         body.replaceChildren();
+        editor.hidden = true;
         privateContent.hidden = true;
         login.hidden = false;
         passcode.value = "";
         loginMessage.textContent = message;
         document.title = "My Thoughts — LaughTale";
+      }
+
+      function resetEditor() {
+        editingId = null;
+        editorForm.reset();
+        editorHeading.textContent = "New thought";
+        saveButton.textContent = "Save entry";
+        editorMessage.textContent = "";
       }
 
       function render() {
@@ -153,15 +208,50 @@
         }
       }
 
-      function displayThoughts(items) {
-        if (!Array.isArray(items)) {
-          throw new Error("The diary data has an invalid format.");
+      function editEntry(item) {
+        editingId = item.id;
+        entryTitle.value = item.title;
+        entryContent.value = item.content;
+        editorHeading.textContent = "Edit thought";
+        saveButton.textContent = "Save changes";
+        editorMessage.textContent = "";
+        editor.hidden = false;
+        listing.hidden = false;
+        article.classList.remove("active");
+        history.replaceState(null, "", "/thoughts/");
+        window.scrollTo(0, 0);
+        entryTitle.focus();
+      }
+
+      async function saveAll() {
+        const response = await fetch("/api/thoughts", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "save",
+            thoughts
+          }),
+          cache: "no-store"
+        });
+
+        if (response.status === 401) {
+          showLogin("Your session expired. Please unlock again.");
+          throw new Error("Please unlock again.");
         }
 
-        thoughts.splice(0, thoughts.length, ...items);
+        if (!response.ok) {
+          throw new Error("Could not save your diary. Please try again.");
+        }
+      }
+
+      function renderList() {
         list.replaceChildren();
 
         thoughts.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "topic-row";
+
           const link = document.createElement("a");
           link.className = "topic-link";
           link.href = "#" + encodeURIComponent(item.id);
@@ -172,12 +262,36 @@
           const arrow = document.createElement("span");
           arrow.className = "arrow";
           arrow.textContent = "↗";
-
           link.append(name, arrow);
-          list.appendChild(link);
+
+          const actions = document.createElement("div");
+          actions.className = "topic-actions";
+
+          const edit = document.createElement("button");
+          edit.type = "button";
+          edit.textContent = "Edit";
+          edit.addEventListener("click", () => editEntry(item));
+
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "Delete";
+          remove.addEventListener("click", () => deleteEntry(item.id));
+
+          actions.append(edit, remove);
+          row.append(link, actions);
+          list.appendChild(row);
         });
 
         empty.hidden = thoughts.length !== 0;
+      }
+
+      function displayThoughts(items) {
+        if (!Array.isArray(items)) {
+          throw new Error("The diary data has an invalid format.");
+        }
+
+        thoughts = items;
+        renderList();
         login.hidden = true;
         privateContent.hidden = false;
         render();
@@ -191,11 +305,33 @@
         });
 
         if (!response.ok) {
-          throw new Error("Couldn't load your thoughts. Please try again.");
+          throw new Error("Couldn't load your thoughts.");
         }
 
         const data = await response.json();
         displayThoughts(data.thoughts);
+      }
+
+      async function deleteEntry(id) {
+        const item = thoughts.find(entry => entry.id === id);
+        if (!item) return;
+
+        if (!confirm("Delete this thought permanently?")) return;
+
+        const previous = [...thoughts];
+        thoughts = thoughts.filter(entry => entry.id !== id);
+
+        try {
+          await saveAll();
+          renderList();
+          history.replaceState(null, "", "/thoughts/");
+          render();
+          editorMessage.textContent = "Entry deleted.";
+        } catch (error) {
+          thoughts = previous;
+          renderList();
+          alert(error.message);
+        }
       }
 
       form.addEventListener("submit", async event => {
@@ -229,6 +365,71 @@
         } finally {
           loginButton.disabled = false;
         }
+      });
+
+      editorToggle.addEventListener("click", () => {
+        resetEditor();
+        editor.hidden = !editor.hidden;
+        editorToggle.textContent = editor.hidden ? "Edit Diary" : "Close Editor";
+
+        if (!editor.hidden) {
+          editorHeading.textContent = "New thought";
+          entryTitle.focus();
+        }
+      });
+
+      editorForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const newTitle = entryTitle.value.trim();
+        const newContent = entryContent.value.trim();
+
+        if (!newTitle || !newContent) {
+          editorMessage.textContent = "Please fill in both fields.";
+          return;
+        }
+
+        const previous = [...thoughts];
+
+        if (editingId) {
+          thoughts = thoughts.map(item =>
+            item.id === editingId
+              ? { ...item, title: newTitle, content: newContent }
+              : item
+          );
+        } else {
+          thoughts.unshift({
+            id: crypto.randomUUID(),
+            title: newTitle,
+            content: newContent
+          });
+        }
+
+        saveButton.disabled = true;
+        editorMessage.textContent = "Saving…";
+
+        try {
+          await saveAll();
+          renderList();
+          resetEditor();
+          editor.hidden = true;
+          editorToggle.textContent = "Edit Diary";
+          history.replaceState(null, "", "/thoughts/");
+          render();
+          editorMessage.textContent = "Saved successfully.";
+        } catch (error) {
+          thoughts = previous;
+          renderList();
+          editorMessage.textContent = error.message;
+        } finally {
+          saveButton.disabled = false;
+        }
+      });
+
+      document.getElementById("cancel-edit").addEventListener("click", () => {
+        resetEditor();
+        editor.hidden = true;
+        editorToggle.textContent = "Edit Diary";
       });
 
       document.getElementById("lock-button").addEventListener("click", async () => {
