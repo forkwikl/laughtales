@@ -86,6 +86,88 @@ blockquote footer{
 .thoughts:hover{color:var(--ink)}
 .thoughts:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
+
+  /* Gentle ocean */
+.ocean{
+  position:fixed;
+  bottom:0;
+  left:0;
+  width:100%;
+  height:105px;
+  overflow:hidden;
+  pointer-events:none;
+  z-index:0;
+}
+
+.waves{
+  position:absolute;
+  bottom:0;
+  left:0;
+  width:200%;
+  height:75px;
+  fill:none;
+  stroke:rgba(27,27,27,.10);
+  stroke-width:1.2;
+  animation:wave-drift 18s linear infinite;
+}
+
+@keyframes wave-drift{
+  from{transform:translateX(0)}
+  to{transform:translateX(-50%)}
+}
+
+/* Rising bubbles */
+.bubble{
+  position:absolute;
+  bottom:-12px;
+  width:5px;
+  height:5px;
+  border:1px solid rgba(27,27,27,.16);
+  border-radius:50%;
+  animation:bubble-rise 9s linear infinite;
+}
+
+.bubble-one{left:15%;animation-delay:0s}
+.bubble-two{left:38%;animation-delay:3s;width:4px;height:4px}
+.bubble-three{left:68%;animation-delay:5s}
+.bubble-four{left:88%;animation-delay:1.5s;width:6px;height:6px}
+
+@keyframes bubble-rise{
+  0%{transform:translateY(0);opacity:0}
+  15%{opacity:.45}
+  85%{opacity:.25}
+  100%{transform:translateY(-110px);opacity:0}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .waves,.bubble{animation:none}
+}
+
+
+
+  /* Oro Jackson */
+.boat{
+  position:fixed;
+  left:0;
+  bottom:42px;
+  width:clamp(115px,18vw,190px);
+  height:auto;
+  opacity:0;
+  pointer-events:none;
+  z-index:2;
+  transform:translateX(-100%);
+}
+
+.boat.sailing{
+  opacity:1;
+  animation:sail-across 18s linear infinite;
+}
+
+@keyframes sail-across{
+  from{transform:translateX(-100%)}
+  to{transform:translateX(100vw)}
+}
+
 </style>
 </head>
 <body>
@@ -97,7 +179,24 @@ blockquote footer{
     <p>All it takes is one thing, one catalyst.</p>
     <footer> - Laughtale </footer>
   </blockquote>
-</main>
+</main> 
+
+  
+
+  <!-- LaughTale ocean -->
+<div class="ocean" aria-hidden="true">
+  <svg class="waves" viewBox="0 0 1440 100" preserveAspectRatio="none">
+    <path d="M0 40 C120 15 240 65 360 40 S600 65 720 40 S960 15 1080 40 S1320 65 1440 40"/>
+    <path d="M0 58 C120 33 240 83 360 58 S600 83 720 58 S960 33 1080 58 S1320 83 1440 58"/>
+  </svg>
+  <span class="bubble bubble-one"></span>
+  <span class="bubble bubble-two"></span>
+  <span class="bubble bubble-three"></span>
+  <span class="bubble bubble-four"></span>
+</div>
+
+  <img class="boat" src="/oro-jackson.png" alt="Oro Jackson">
+  
 <a class="x" href="https://twitter.com/LaughTalesx" target="_blank" rel="noopener noreferrer" aria-label="LaughTale on X (@LaughTalesx)">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
 </a>
@@ -108,6 +207,8 @@ blockquote footer{
 (() => {
   const wheel = document.querySelector(".wheel");
   if (!wheel) return;
+
+  const boat = document.querySelector(".boat");
 
   // The original CSS animation completed one turn every 180 seconds.
   const IDLE_SPEED = 360 / 180; // degrees per second, clockwise
@@ -279,6 +380,10 @@ blockquote footer{
     const delta = speed * dt;
     angle = (angle + delta) % 360;
     wheel.style.transform = "rotate(" + angle.toFixed(3) + "deg)";
+
+    if (boat) {
+  boat.classList.toggle("sailing", Math.abs(boost) > 20);
+}
 
     const level = Math.min(Math.abs(boost) / 500, 1);
     audio.update(Math.abs(boost) > 20 ? level : 0);
