@@ -300,46 +300,21 @@ blockquote footer{
 })();
 </script>
 
-  <!-- LaughTale Background Music -->
-<audio id="laughtale-music" loop preload="auto">
+  
+<!-- LaughTale Automatic Background Music -->
+<audio id="laughtale-music" autoplay loop preload="auto">
   <source src="/laughtale.mp3" type="audio/mpeg">
 </audio>
-
-<button id="music-toggle" style="
-  position:fixed;
-  bottom:80px;
-  right:24px;
-  z-index:9999;
-  background:white;
-  color:#1b1b1b;
-  border:1px solid #e4e4e4;
-  border-radius:30px;
-  padding:10px 16px;
-  font-family:Georgia,serif;
-  cursor:pointer;
-">
-  🎵 Play Music
-</button>
 
 <script>
 (() => {
   const music = document.getElementById("laughtale-music");
-  const button = document.getElementById("music-toggle");
-
   music.volume = 0.35;
 
-  button.addEventListener("click", async () => {
-    if (music.paused) {
-      try {
-        await music.play();
-        button.textContent = "Ⅱ Pause Music";
-      } catch (error) {
-        button.textContent = "🎵 Try Again";
-      }
-    } else {
-      music.pause();
-      button.textContent = "🎵 Play Music";
-    }
+  // Try to start the music automatically
+  music.play().catch(() => {
+    // Some browsers block autoplay with sound
+    console.log("Autoplay was blocked by the browser.");
   });
 })();
 </script>
