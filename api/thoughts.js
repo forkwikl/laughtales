@@ -1,14 +1,13 @@
 
 import crypto from "node:crypto";
+import { get, put } from "@vercel/blob";
 
 const COOKIE_NAME = "thoughts_session";
-const SESSION_LENGTH = 6 * 60 * 60; // 6 hours
+const SESSION_LENGTH = 6 * 60 * 60;
+const DIARY_PATH = "private/diary/thoughts.json";
 
 function sign(value, secret) {
-  return crypto
-    .createHmac("sha256", secret)
-    .update(value)
-    .digest("hex");
+  return crypto.createHmac("sha256", secret).update(value).digest("hex");
 }
 
 function safeCompare(a, b) {
@@ -33,7 +32,6 @@ function validSession(req, secret) {
 
   const token = cookie.slice(COOKIE_NAME.length + 1);
   const parts = token.split(".");
-
   if (parts.length !== 2) return false;
 
   const [expires, signature] = parts;
@@ -46,20 +44,94 @@ function validSession(req, secret) {
   return safeCompare(signature, sign(expires, secret));
 }
 
-export default function handler(req, res) {
+function validateThoughts(thoughts) {
+  if (!Array.isArray(thoughts) || thoughts.length > 500) return false;
+
+  const ids = new Set();
+
+  return thoughts.every(item => {
+    if (
+      !item ||
+      typeof item.id !== "string" ||
+      typeof item.title !== "string" ||
+      typeof item.content !== "string" ||
+      !item.id.trim() ||
+      !item.title.trim() ||
+      item.id.length > 100 ||
+      item.title.length > 200 ||
+      item.content.length > 50000 ||
+      ids.has(item.id)
+    ) {
+      return false;
+    }
+
+    ids.add(item.id);
+    return true;
+  });
+}
+
+async function readThoughts() {
+  const stored = await get(DIARY_PATH, {
+    access: "private",
+    useCache: false
+  });
+
+  if (stored?.statusCode === 200) {
+    const text = await new Response(stored.stream).text();
+    const thoughts = JSON.parse(text);
+
+    if (!validateThoughts(thoughts)) {
+      throw new Error("Stored diary data is invalid.");
+    }
+
+    return thoughts;
+  }
+
+  // First-time migration from the old Vercel environment variable.
+  const oldData = process.env.THOUGHTS_DATA;
+
+  if (!oldData) {
+    throw new Error("No diary data is available.");
+  }
+
+  const thoughts = JSON.parse(oldData);
+
+  if (!validateThoughts(thoughts)) {
+    throw new Error("Old diary data is invalid.");
+  }
+
+  await put(DIARY_PATH, JSON.stringify(thoughts), {
+    access: "private",
+    contentType: "application/json"
+  });
+
+  return thoughts;
+}
+
+async function saveThoughts(thoughts) {
+  if (!validateThoughts(thoughts)) {
+    throw new Error("Diary entries are invalid.");
+  }
+
+  await put(DIARY_PATH, JSON.stringify(thoughts), {
+    access: "private",
+    contentType: "application/json",
+    allowOverwrite: true
+  });
+}
+
+export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
   res.setHeader("Pragma", "no-cache");
 
   const password = process.env.THOUGHTS_PASSWORD;
   const secret = process.env.THOUGHTS_SESSION_SECRET;
 
- if (!password || !secret) {
-  return res.status(500).json({
-    passwordFound: Boolean(password),
-    sessionSecretFound: Boolean(secret),
-    error: "Missing environment variable"
-  });
-}
+  if (!password || !secret) {
+    return res.status(500).json({
+      error: "Thoughts security is not configured."
+    });
+  }
 
   if (req.method === "POST") {
     const body = req.body || {};
@@ -72,25 +144,38 @@ export default function handler(req, res) {
       return res.status(200).json({ success: true });
     }
 
-    if (body.action !== "login") {
-      return res.status(400).json({ error: "Invalid action." });
+    if (body.action === "login") {
+      if (
+        typeof body.password !== "string" ||
+        !safeCompare(body.password, password)
+      ) {
+        return res.status(401).json({ error: "Incorrect passcode." });
+      }
+
+      const token = makeSession(secret);
+
+      res.setHeader(
+        "Set-Cookie",
+        `${COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/api/thoughts; Max-Age=${SESSION_LENGTH}`
+      );
+
+      return res.status(200).json({ success: true });
     }
 
-    if (
-      typeof body.password !== "string" ||
-      !safeCompare(body.password, password)
-    ) {
-      return res.status(401).json({ error: "Incorrect passcode." });
+    if (!validSession(req, secret)) {
+      return res.status(401).json({ error: "Please unlock your thoughts." });
     }
 
-    const token = makeSession(secret);
+    if (body.action === "save") {
+      try {
+        await saveThoughts(body.thoughts);
+        return res.status(200).json({ success: true });
+      } catch {
+        return res.status(400).json({ error: "Could not save your thoughts." });
+      }
+    }
 
-    res.setHeader(
-      "Set-Cookie",
-      `${COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/api/thoughts; Max-Age=${SESSION_LENGTH}`
-    );
-
-    return res.status(200).json({ success: true });
+    return res.status(400).json({ error: "Invalid action." });
   }
 
   if (req.method === "GET") {
@@ -98,17 +183,11 @@ export default function handler(req, res) {
       return res.status(401).json({ error: "Please unlock your thoughts." });
     }
 
-    const data = process.env.THOUGHTS_DATA;
-
-    if (!data) {
-      return res.status(500).json({ error: "Thoughts data is not configured." });
-    }
-
     try {
-      const thoughts = JSON.parse(data);
+      const thoughts = await readThoughts();
       return res.status(200).json({ thoughts });
     } catch {
-      return res.status(500).json({ error: "Thoughts data is invalid." });
+      return res.status(500).json({ error: "Could not load your thoughts." });
     }
   }
 
