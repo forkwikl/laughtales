@@ -1,20 +1,13 @@
 
 import crypto from "node:crypto";
+import { Readable } from "node:stream";
 import { get, put } from "@vercel/blob";
 
 const COOKIE_NAME = "thoughts_session";
 const SESSION_LENGTH = 6 * 60 * 60;
 const DIARY_PATH = "private/diary/thoughts.json";
-const PHOTO_PREFIX = "private/diary/photos/";
-const MAX_PHOTO_BYTES = 2.5 * 1024 * 1024;
-
-export const config = {
-  api: {
-    bodyParser: {
-      sizeLimit: "4mb"
-    }
-  }
-};
+const PHOTO_FOLDER = "private/diary/photos/";
+const MAX_PHOTO_SIZE = 2 * 1024 * 1024;
 
 function sign(value, secret) {
   return crypto.createHmac("sha256", secret).update(value).digest("hex");
@@ -54,6 +47,13 @@ function validSession(req, secret) {
   return safeCompare(signature, sign(expires, secret));
 }
 
+function validPhotoPath(path) {
+  return (
+    typeof path === "string" &&
+    /^private\/diary\/photos\/[a-f0-9-]{36}$/.test(path)
+  );
+}
+
 function validateThoughts(thoughts) {
   if (!Array.isArray(thoughts) || thoughts.length > 500) return false;
 
@@ -70,18 +70,8 @@ function validateThoughts(thoughts) {
       item.id.length > 100 ||
       item.title.length > 200 ||
       item.content.length > 50000 ||
-      ids.has(item.id)
-    ) {
-      return false;
-    }
-
-    if (
-      item.photoPath !== undefined &&
-      (
-        typeof item.photoPath !== "string" ||
-        !item.photoPath.startsWith(PHOTO_PREFIX) ||
-        item.photoPath.length > 300
-      )
+      ids.has(item.id) ||
+      (item.photo && !validPhotoPath(item.photo))
     ) {
       return false;
     }
@@ -140,6 +130,80 @@ async function saveThoughts(thoughts) {
   });
 }
 
+async function uploadPhoto(body) {
+  if (
+    typeof body.photoData !== "string" ||
+    typeof body.contentType !== "string"
+  ) {
+    throw new Error("Photo data is missing.");
+  }
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif"
+  ];
+
+  if (!allowedTypes.includes(body.contentType)) {
+    throw new Error("Unsupported photo type.");
+  }
+
+  const match = body.photoData.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+
+  if (!match || match[1] !== body.contentType) {
+    throw new Error("Invalid photo data.");
+  }
+
+  const buffer = Buffer.from(match[2], "base64");
+
+  if (
+    buffer.length === 0 ||
+    buffer.length > MAX_PHOTO_SIZE ||
+    buffer.toString("base64") !== match[2]
+  ) {
+    throw new Error("Photo must be 2 MB or smaller.");
+  }
+
+  const pathname = PHOTO_FOLDER + crypto.randomUUID();
+
+  await put(pathname, buffer, {
+    access: "private",
+    contentType: body.contentType,
+    addRandomSuffix: false
+  });
+
+  return pathname;
+}
+
+async function sendPhoto(req, res) {
+  const url = new URL(req.url, "https://example.com");
+  const pathname = url.searchParams.get("photo");
+
+  if (!validPhotoPath(pathname)) {
+    return res.status(400).json({ error: "Invalid photo." });
+  }
+
+  const stored = await get(pathname, {
+    access: "private",
+    useCache: false
+  });
+
+  if (!stored || stored.statusCode !== 200) {
+    return res.status(404).json({ error: "Photo not found." });
+  }
+
+  res.setHeader("Content-Type", stored.blob.contentType || "application/octet-stream");
+  res.setHeader("Cache-Control", "no-store, private");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+
+  const buffer = Buffer.from(
+    await new Response(stored.stream).arrayBuffer()
+  );
+
+  return res.status(200).send(buffer);
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
   res.setHeader("Pragma", "no-cache");
@@ -186,49 +250,14 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: "Please unlock your thoughts." });
     }
 
-    if (body.action === "upload-photo") {
+    if (body.action === "uploadPhoto") {
       try {
-        const { image, contentType } = body;
-
-        const allowedTypes = {
-          "image/jpeg": "jpg",
-          "image/png": "png",
-          "image/webp": "webp"
-        };
-
-        if (
-          typeof image !== "string" ||
-          !allowedTypes[contentType] ||
-          image.length > Math.ceil(MAX_PHOTO_BYTES * 4 / 3) + 100
-        ) {
-          return res.status(400).json({ error: "Please choose a JPEG, PNG or WebP image under 2.5 MB." });
-        }
-
-        const buffer = Buffer.from(image, "base64");
-
-        if (
-          buffer.length === 0 ||
-          buffer.length > MAX_PHOTO_BYTES ||
-          buffer.toString("base64") !== image
-        ) {
-          return res.status(400).json({ error: "The photo is too large or invalid." });
-        }
-
-        const pathname =
-          PHOTO_PREFIX +
-          crypto.randomUUID() +
-          "." +
-          allowedTypes[contentType];
-
-        await put(pathname, buffer, {
-          access: "private",
-          contentType,
-          addRandomSuffix: false
+        const photo = await uploadPhoto(body);
+        return res.status(200).json({ success: true, photo });
+      } catch (error) {
+        return res.status(400).json({
+          error: error.message || "Could not upload photo."
         });
-
-        return res.status(200).json({ photoPath: pathname });
-      } catch {
-        return res.status(500).json({ error: "Could not upload the photo." });
       }
     }
 
@@ -249,37 +278,11 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: "Please unlock your thoughts." });
     }
 
-    if (typeof req.query.photo === "string") {
-      const pathname = req.query.photo;
-
-      if (
-        !pathname.startsWith(PHOTO_PREFIX) ||
-        pathname.includes("..") ||
-        pathname.length > 300
-      ) {
-        return res.status(400).json({ error: "Invalid photo." });
-      }
-
+    if (req.url?.includes("photo=")) {
       try {
-        const result = await get(pathname, { access: "private" });
-
-        if (!result || result.statusCode !== 200) {
-          return res.status(404).end("Photo not found.");
-        }
-
-        res.setHeader(
-          "Content-Type",
-          result.blob.contentType || "application/octet-stream"
-        );
-        res.setHeader("X-Content-Type-Options", "nosniff");
-        res.setHeader("Cache-Control", "private, no-store");
-        res.setHeader("Content-Disposition", "inline");
-
-        return res.status(200).send(
-          Buffer.from(await new Response(result.stream).arrayBuffer())
-        );
+        return await sendPhoto(req, res);
       } catch {
-        return res.status(404).end("Photo not found.");
+        return res.status(500).json({ error: "Could not load photo." });
       }
     }
 
