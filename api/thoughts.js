@@ -5,6 +5,16 @@ import { get, put } from "@vercel/blob";
 const COOKIE_NAME = "thoughts_session";
 const SESSION_LENGTH = 6 * 60 * 60;
 const DIARY_PATH = "private/diary/thoughts.json";
+const PHOTO_PREFIX = "private/diary/photos/";
+const MAX_PHOTO_BYTES = 2.5 * 1024 * 1024;
+
+export const config = {
+  api: {
+    bodyParser: {
+      sizeLimit: "4mb"
+    }
+  }
+};
 
 function sign(value, secret) {
   return crypto.createHmac("sha256", secret).update(value).digest("hex");
@@ -65,6 +75,17 @@ function validateThoughts(thoughts) {
       return false;
     }
 
+    if (
+      item.photoPath !== undefined &&
+      (
+        typeof item.photoPath !== "string" ||
+        !item.photoPath.startsWith(PHOTO_PREFIX) ||
+        item.photoPath.length > 300
+      )
+    ) {
+      return false;
+    }
+
     ids.add(item.id);
     return true;
   });
@@ -87,7 +108,6 @@ async function readThoughts() {
     return thoughts;
   }
 
-  // First-time migration from the old Vercel environment variable.
   const oldData = process.env.THOUGHTS_DATA;
 
   if (!oldData) {
@@ -166,6 +186,52 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: "Please unlock your thoughts." });
     }
 
+    if (body.action === "upload-photo") {
+      try {
+        const { image, contentType } = body;
+
+        const allowedTypes = {
+          "image/jpeg": "jpg",
+          "image/png": "png",
+          "image/webp": "webp"
+        };
+
+        if (
+          typeof image !== "string" ||
+          !allowedTypes[contentType] ||
+          image.length > Math.ceil(MAX_PHOTO_BYTES * 4 / 3) + 100
+        ) {
+          return res.status(400).json({ error: "Please choose a JPEG, PNG or WebP image under 2.5 MB." });
+        }
+
+        const buffer = Buffer.from(image, "base64");
+
+        if (
+          buffer.length === 0 ||
+          buffer.length > MAX_PHOTO_BYTES ||
+          buffer.toString("base64") !== image
+        ) {
+          return res.status(400).json({ error: "The photo is too large or invalid." });
+        }
+
+        const pathname =
+          PHOTO_PREFIX +
+          crypto.randomUUID() +
+          "." +
+          allowedTypes[contentType];
+
+        await put(pathname, buffer, {
+          access: "private",
+          contentType,
+          addRandomSuffix: false
+        });
+
+        return res.status(200).json({ photoPath: pathname });
+      } catch {
+        return res.status(500).json({ error: "Could not upload the photo." });
+      }
+    }
+
     if (body.action === "save") {
       try {
         await saveThoughts(body.thoughts);
@@ -181,6 +247,40 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     if (!validSession(req, secret)) {
       return res.status(401).json({ error: "Please unlock your thoughts." });
+    }
+
+    if (typeof req.query.photo === "string") {
+      const pathname = req.query.photo;
+
+      if (
+        !pathname.startsWith(PHOTO_PREFIX) ||
+        pathname.includes("..") ||
+        pathname.length > 300
+      ) {
+        return res.status(400).json({ error: "Invalid photo." });
+      }
+
+      try {
+        const result = await get(pathname, { access: "private" });
+
+        if (!result || result.statusCode !== 200) {
+          return res.status(404).end("Photo not found.");
+        }
+
+        res.setHeader(
+          "Content-Type",
+          result.blob.contentType || "application/octet-stream"
+        );
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cache-Control", "private, no-store");
+        res.setHeader("Content-Disposition", "inline");
+
+        return res.status(200).send(
+          Buffer.from(await new Response(result.stream).arrayBuffer())
+        );
+      } catch {
+        return res.status(404).end("Photo not found.");
+      }
     }
 
     try {
