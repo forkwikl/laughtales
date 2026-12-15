@@ -220,6 +220,10 @@ blockquote footer{
 }
 
 .boat-wake{
+  .boat-container.active .boat-wake{
+  opacity:1;
+  animation:wake-ripple 1.4s ease-in-out infinite alternate;
+}
   z-index:3;
   position:absolute;
   left:-55px;
@@ -312,8 +316,14 @@ blockquote footer{
 }
 
 @keyframes wake-ripple{
-  from{transform:scaleX(.8);filter:blur(3px);opacity:.45}
-  to{transform:scaleX(1.15);filter:blur(5px);opacity:.85}
+  from{
+    transform:scaleX(.8);
+    opacity:.4;
+  }
+  to{
+    transform:scaleX(1.2);
+    opacity:1;
+  }
 }
 
 </style>
