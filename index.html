@@ -601,6 +601,26 @@ if (window.seaUpdate) window.seaUpdate(now, dt, boost);
 })();
 </script>
 
+  <script>
+(() => {
+  const music = document.getElementById("laughtale-music");
+  if (!music) return;
+
+  music.volume = 0.35;
+
+  function startMusic() {
+    music.play().catch(error => {
+      console.log("Music playback blocked:", error);
+    });
+
+    document.removeEventListener("click", startMusic);
+    document.removeEventListener("keydown", startMusic);
+  }
+
+  document.addEventListener("click", startMusic);
+  document.addEventListener("keydown", startMusic);
+})();
+</script>
 
   
 </body>
