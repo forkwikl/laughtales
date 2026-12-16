@@ -578,25 +578,40 @@ shipX += vel * dt;
       if (shipX > W)           shipX = -shipW * 1.05;
       if (shipX < -shipW * 1.1) shipX = W;
 
-      // ---- ride the wave: height + tilt come from the water under the hull ----
-      const M  = LAYERS.main;
-      const cx = shipX + shipW * 0.5;
-      const yC = layerY(M, cx, t);
-      const yB = layerY(M, shipX + shipW * 0.8, t); // bow
-      const yS = layerY(M, shipX + shipW * 0.2, t); // stern
+      
+// ---- natural ship movement: wave height, pitch and gentle bob ----
+const M = LAYERS.main;
+const cx = shipX + shipW * 0.5;
+const yC = layerY(M, cx, t);
+const yB = layerY(M, shipX + shipW * 0.8, t);
+const yS = layerY(M, shipX + shipW * 0.2, t);
 
-      let targetPitch = Math.atan2(yB - yS, shipW * 0.6) * 57.3 * 0.95; // follow wave slope
-      targetPitch -= clamp(vel * 0.004, -3, 3);                          // bow lifts when speeding forward
-      targetPitch += Math.sin(t * 0.9) * 0.8 * (1 + rough);              // extra slow rolling
+// Follow the actual slope of the wave.
+let targetPitch = Math.atan2(yB - yS, shipW * 0.6) * 57.3 * 0.9;
 
-      if (heave === null) heave = yC;
-      heave += (yC - heave) * (1 - Math.exp(-14 * dt));
-      pitch += (targetPitch - pitch) * (1 - Math.exp(-7 * dt));
+// Slight bow lift while sailing forward.
+targetPitch -= clamp(vel * 0.004, -3, 3);
 
-      const sway = Math.sin(t * 0.7) * 2;
-      const top  = (window.innerHeight - H) + heave - shipH + shipH * 0.1; // hull sits slightly in the water
-      ship.style.transform =
-        "translate3d(" + (shipX + sway).toFixed(1) + "px," + top.toFixed(1) + "px,0) rotate(" + pitch.toFixed(2) + "deg)";
+// Small secondary motion for a more natural floating feel.
+const gentleBob =
+  Math.sin(t * 1.15 + shipX / 190) * 1.5 +
+  Math.sin(t * 1.9 + shipX / 115) * 0.5;
+
+targetPitch += Math.sin(t * 0.8 + shipX / 260) * 0.45;
+
+if (heave === null) heave = yC;
+
+// Smoothly follow the water instead of snapping to it.
+heave += (yC + gentleBob - heave) * (1 - Math.exp(-8 * dt));
+pitch += (targetPitch - pitch) * (1 - Math.exp(-5.5 * dt));
+
+const sway = Math.sin(t * 0.65 + shipX / 300) * 1.5;
+const top = (window.innerHeight - H) + heave - shipH + shipH * 0.1;
+
+ship.style.transform =
+  "translate3d(" + (shipX + sway).toFixed(1) + "px," +
+  top.toFixed(1) + "px,0) rotate(" + pitch.toFixed(2) + "deg)";
+
 
       // ---- splashes + wake ----
       const sp   = Math.abs(vel);
