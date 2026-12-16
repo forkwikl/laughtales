@@ -114,6 +114,25 @@ blockquote footer{
 .thoughts{ color:rgba(255,255,255,.9); text-shadow:0 1px 3px rgba(0,0,0,.35); }
 .thoughts:hover{ color:#fff; }
 
+
+  #muteButton {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 22px;
+    padding: 10px;
+    z-index: 9999;
+    opacity: 0.7;
+    transition: opacity 0.2s ease;
+}
+
+#muteButton:hover {
+    opacity: 1;
+}
+
 </style>
 </head>
 <body>
@@ -599,6 +618,27 @@ if (window.seaUpdate) window.seaUpdate(now, dt, boost);
     fctx.globalAlpha = 1;
   };
 })();
+
+const muteButton = document.getElementById("muteButton");
+const volumeIcon = document.getElementById("volumeIcon");
+
+const audio = document.querySelector("audio");
+
+muteButton.addEventListener("click", () => {
+    audio.muted = !audio.muted;
+
+    volumeIcon.textContent = audio.muted ? "🔇" : "🔊";
+
+    muteButton.setAttribute(
+        "aria-label",
+        audio.muted ? "Unmute music" : "Mute music"
+    );
+});
+
+
+
+
+  
 </script>
 
   <script>
@@ -621,6 +661,10 @@ if (window.seaUpdate) window.seaUpdate(now, dt, boost);
   document.addEventListener("keydown", startMusic);
 })();
 </script>
+
+  <button id="muteButton" aria-label="Mute music">
+    <span id="volumeIcon">🔊</span>
+</button>
 
   
 </body>
