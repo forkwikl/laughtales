@@ -174,7 +174,11 @@ blockquote footer{
 
 
 
-
+#muteButton {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    z-index: 999999 !important;
+}
 
   
 </style>
@@ -711,18 +715,17 @@ if (window.seaUpdate) window.seaUpdate(now, dt, boost);
     );
   }
 
-  button.addEventListener("click", (e) => {
+  button.onclick = function(e) {
+    e.preventDefault();
     e.stopPropagation();
 
     music.muted = !music.muted;
 
-    if (!music.muted && music.paused) {
-      music.play().catch(console.error);
-    }
-
     updateIcon();
-  });
 
+    console.log("Music muted:", music.muted);
+};
+  
   function startMusic() {
     if (!music.muted && music.paused) {
       music.play().catch(console.error);
