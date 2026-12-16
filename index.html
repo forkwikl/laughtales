@@ -539,7 +539,8 @@ if (window.seaUpdate) window.seaUpdate(now, dt, boost);
   }
 
   /* ---------- ship + particles ---------- */
-  let shipX = -9999, vel = 0, appeared = false;
+const IDLE_BOAT_SPEED = 24;
+let shipX = -9999, vel = 0, appeared = false;
   let pitch = 0, heave = null;
   const spray = [];   // flying droplets
   const foam  = [];   // foam patches on the surface / wake
@@ -554,13 +555,19 @@ if (window.seaUpdate) window.seaUpdate(now, dt, boost);
     const speedLevel = clamp(Math.abs(vel) / 450, 0, 1);
     rough += (speedLevel - rough) * (1 - Math.exp(-1.3 * dt));
 
-    // first spin: ship enters from the side you're sailing toward
-    if (!appeared && Math.abs(boost) > 20) {
-      appeared = true;
-      shipX = boost > 0 ? -shipW * 1.05 : W + shipW * 0.05;
-      ship.style.opacity = 1;
-    }
+   // Boat always enters and sails forward, even when idle.
+if (!appeared) {
+  appeared = true;
+  shipX = -shipW * 1.05;
+  ship.style.opacity = 1;
+}
 
+// Wheel interaction adds speed to the boat's natural cruising speed.
+const targetVelocity = IDLE_BOAT_SPEED + boost * 0.75;
+vel += (targetVelocity - vel) * (1 - Math.exp(-1.6 * dt));
+
+shipX += vel * dt;
+    
     if (appeared) {
       // speed follows the wheel with some inertia (negative boost = reverse)
       vel += (boost * 0.75 - vel) * (1 - Math.exp(-1.6 * dt));
