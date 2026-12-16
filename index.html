@@ -146,6 +146,37 @@ blockquote footer{
     stroke-linejoin: round;
 }
 
+#muteButton {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 1px solid #e4e4e4;
+  border-radius: 50%;
+  color: #1b1b1b;
+  cursor: pointer;
+  z-index: 9999;
+}
+
+#muteButton svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+
+
+
+
+  
 </style>
 </head>
 <body>
@@ -385,6 +416,15 @@ if (window.seaUpdate) window.seaUpdate(now, dt, boost);
 <audio id="laughtale-music" loop preload="auto">
   <source src="/laughtale.mp3" type="audio/mpeg">
 </audio>
+
+
+  <button id="muteButton" aria-label="Mute music">
+  <svg viewBox="0 0 24 24">
+    <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
+    <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+    <path d="M18.5 5.5a9 9 0 0 1 0 13"></path>
+  </svg>
+</button>
 
 <script>
 (() => {
@@ -642,62 +682,60 @@ if (window.seaUpdate) window.seaUpdate(now, dt, boost);
 
 <script>
 (() => {
-    const music = document.getElementById("laughtale-music");
-    const button = document.getElementById("muteButton");
+  const music = document.getElementById("laughtale-music");
+  const button = document.getElementById("muteButton");
 
-    if (!music || !button) return;
+  if (!music || !button) return;
 
-    music.volume = 0.35;
+  music.volume = 0.35;
 
-    const speakerOn = `
-        <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
-        <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
-        <path d="M18.5 5.5a9 9 0 0 1 0 13"></path>
-    `;
+  const onIcon = `
+    <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
+    <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+    <path d="M18.5 5.5a9 9 0 0 1 0 13"></path>
+  `;
 
-    const speakerOff = `
-        <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
-        <path d="m16 9 5 6"></path>
-        <path d="m21 9-5 6"></path>
-    `;
+  const offIcon = `
+    <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
+    <path d="m16 9 5 6"></path>
+    <path d="m21 9-5 6"></path>
+  `;
 
-    function updateButton() {
-        button.querySelector("svg").innerHTML =
-            music.muted ? speakerOff : speakerOn;
+  function updateIcon() {
+    button.querySelector("svg").innerHTML =
+      music.muted ? offIcon : onIcon;
 
-        button.setAttribute(
-            "aria-label",
-            music.muted ? "Unmute music" : "Mute music"
-        );
+    button.setAttribute(
+      "aria-label",
+      music.muted ? "Unmute music" : "Mute music"
+    );
+  }
+
+  button.addEventListener("click", (e) => {
+    e.stopPropagation();
+
+    music.muted = !music.muted;
+
+    if (!music.muted && music.paused) {
+      music.play().catch(console.error);
     }
 
-    button.addEventListener("click", (event) => {
-        event.stopPropagation();
+    updateIcon();
+  });
 
-        music.muted = !music.muted;
-
-        if (!music.muted && music.paused) {
-            music.play().catch(console.error);
-        }
-
-        updateButton();
-    });
-
-    function startMusic() {
-        if (!music.muted) {
-            music.play().catch(error => {
-                console.log("Music playback blocked:", error);
-            });
-        }
-
-        document.removeEventListener("click", startMusic);
-        document.removeEventListener("keydown", startMusic);
+  function startMusic() {
+    if (!music.muted && music.paused) {
+      music.play().catch(console.error);
     }
 
-    document.addEventListener("click", startMusic);
-    document.addEventListener("keydown", startMusic);
+    document.removeEventListener("click", startMusic);
+    document.removeEventListener("keydown", startMusic);
+  }
 
-    updateButton();
+  document.addEventListener("click", startMusic);
+  document.addEventListener("keydown", startMusic);
+
+  updateIcon();
 })();
 </script>
 
