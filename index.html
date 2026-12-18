@@ -611,147 +611,389 @@ let shipX = -9999, vel = 0, appeared = false;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
 
-  /* ---------- sea life: fish + dolphins ---------- */
+  /* ================= sea life: schooling fish + leaping dolphins (v2) ================= */
   const REDUCED = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const hexRGB = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
-  const mixHex = (a, b, p) => {
-    const A = hexRGB(a), B = hexRGB(b);
-    return "rgb(" + [0, 1, 2].map(i => Math.round(A[i] + (B[i] - A[i]) * p)).join(",") + ")";
-  };
-  const FISH_DAY   = ["#f4a259", "#f6d365", "#e8795a", "#9ad1e8"];
-  const FISH_NIGHT = ["#6ec6e8", "#8fb4ff", "#7fe3d0", "#a8a2ff"];
+  const TAU = Math.PI * 2;
+  const hx   = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+  const mixA = (a, b, p) => a.map((v, i) => v + (b[i] - v) * p);
+  const css  = (c, a) => "rgba(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + "," + (a === undefined ? 1 : +a.toFixed(3)) + ")";
+  const lerpP = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+  function atU(arr, u) {                                   // point at a fractional position along a polyline
+    const f = clamp(u, 0, 1) * (arr.length - 1), i = Math.min(arr.length - 2, Math.floor(f));
+    return lerpP(arr[i], arr[i + 1], f - i);
+  }
+  function curveThrough(c, pts) {                          // smooth line through points (path must already be at pts[0])
+    for (let i = 1; i < pts.length - 1; i++) {
+      c.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
+    }
+    const l = pts[pts.length - 1];
+    c.lineTo(l.x, l.y);
+  }
+  // spine (head first) + width profile -> top/bottom outline, tangents (head->tail) and "up" normals
+  function bodyFrame(spine, prof, sgn) {
+    const n = spine.length - 1, top = [], bot = [], N = [], T = [];
+    for (let i = 0; i <= n; i++) {
+      const a = spine[Math.max(0, i - 1)], b = spine[Math.min(n, i + 1)];
+      let tx = b.x - a.x, ty = b.y - a.y;
+      const m = Math.hypot(tx, ty) || 1; tx /= m; ty /= m;
+      const nx = -ty * sgn, ny = tx * sgn, w = prof(i / n);
+      T.push({ x: tx, y: ty }); N.push({ x: nx, y: ny });
+      top.push({ x: spine[i].x + nx * w.t, y: spine[i].y + ny * w.t });
+      bot.push({ x: spine[i].x - nx * w.b, y: spine[i].y - ny * w.b });
+    }
+    return { top, bot, N, T };
+  }
+  const off = (p, n, k) => ({ x: p.x + n.x * k, y: p.y + n.y * k });
 
-  const fish = [];
+  /* ---------- fish ---------- */
+  const SPECIES = [
+    { len: [15, 21], h: 0.30, school: true,  stripes: 0, dorsal: 0.20,
+      day:   { back: "#4f7391", belly: "#e9f1f6", fin: "#9fb6c6", acc: "#ffffff" },
+      night: { back: "#2f4f86", belly: "#a9c0ee", fin: "#6f8cc4", acc: "#ffffff" } },
+    { len: [18, 25], h: 0.52, school: false, stripes: 2, dorsal: 0.34,
+      day:   { back: "#f1812c", belly: "#ffd08a", fin: "#f6a24c", acc: "#fffaf0" },
+      night: { back: "#6c7ae6", belly: "#c1caff", fin: "#8f9cff", acc: "#eef1ff" } },
+    { len: [20, 28], h: 0.55, school: false, stripes: 0, dorsal: 0.38,
+      day:   { back: "#2c68cf", belly: "#79aef0", fin: "#ffd23a", acc: "#0f1b3f" },
+      night: { back: "#3f62d6", belly: "#86a1f0", fin: "#8be9d3", acc: "#0b1236" } },
+    { len: [16, 22], h: 0.55, school: false, stripes: 1, dorsal: 0.30,
+      day:   { back: "#f4c92e", belly: "#fff0a0", fin: "#f4c92e", acc: "#23282c" },
+      night: { back: "#6fe0cb", belly: "#d4fff3", fin: "#6fe0cb", acc: "#0b1236" } },
+  ];
+  SPECIES.forEach(s => { s.dayC = {}; s.nightC = {}; for (const k in s.day) { s.dayC[k] = hx(s.day[k]); s.nightC[k] = hx(s.night[k]); } });
+
+  const fishGroups = [];
   function seedFish() {
-    const n = clamp(Math.round(W / 150), 5, 12);
-    for (let i = 0; i < n; i++) {
-      fish.push({
-        x: rnd(0, W), depth: rnd(14, 40), size: rnd(8, 15), speed: rnd(14, 38),
-        dir: Math.random() < 0.5 ? -1 : 1, wig: rnd(0, 6.28), tint: (Math.random() * 4) | 0,
-      });
+    const n = clamp(Math.round(W / 230), 3, 7);
+    for (let g = 0; g < n; g++) {
+      const sp = g === 0 ? SPECIES[0] : SPECIES[(Math.random() * SPECIES.length) | 0];
+      const count = sp.school ? 5 + ((Math.random() * 4) | 0) : 1 + (Math.random() < 0.35 ? 1 : 0);
+      const members = [];
+      for (let k = 0; k < count; k++) {
+        members.push({
+          ox: sp.school ? rnd(-46, 46) : rnd(-26, 26), oy: sp.school ? rnd(-9, 9) : rnd(-6, 6),
+          ph: rnd(0, TAU), size: rnd(sp.len[0], sp.len[1]), swim: rnd(0.9, 1.15),
+        });
+      }
+      fishGroups.push({ sp, dir: Math.random() < 0.5 ? -1 : 1, x: rnd(0, W), depth: rnd(16, 40), speed: rnd(15, 32), members });
     }
   }
-  window.addEventListener("resize", () => { fish.length = 0; });
+  window.addEventListener("resize", () => { fishGroups.length = 0; });
 
-  function drawFish(ctx, t, p) {
-    for (const f of fish) {
-      const y = layerY(LAYERS.main, f.x, t) + f.depth + Math.sin(t * 1.3 + f.wig) * 2;
-      const col = mixHex(FISH_DAY[f.tint], FISH_NIGHT[f.tint], p);
-      const behindHull = f.x > shipX + shipW * 0.1 && f.x < shipX + shipW * 0.9;
-      const s = f.size, wag = Math.sin(t * 7 + f.wig) * s * 0.25;
+  function fishShape(ctx, x, y, dir, m, sp, pal, t, p, vis) {
+    const L = m.size, Hh = L * sp.h, n = 10;
+    const sw = t * 6.5 * m.swim + m.ph;
+    const spine = [];
+    for (let i = 0; i <= n; i++) {                                   // head at +x, body undulates, amplitude grows to the tail
+      const u = (i / n) * 0.9;
+      spine.push({ x: (0.5 - u) * L, y: Math.sin(sw - u * 3.2) * L * 0.055 * (u * u * 3.2) });
+    }
+    const prof = k => {
+      const s = Math.pow(Math.sin(Math.PI * Math.pow(Math.min(k, 0.999) * 0.98, 0.6)), 0.8);
+      const c = 0.05 * Math.min(1, k * 6);
+      return { t: Hh * (0.5 * s * 1.05 + c), b: Hh * (0.5 * s * 0.92 + c) };
+    };
+    const fr = bodyFrame(spine, prof, 1);
 
-      ctx.save();
-      ctx.translate(f.x, y);
-      ctx.scale(f.dir, 1);
-      if (p > 0.3) {                                     // faint glow at night
-        ctx.globalAlpha = 0.16 * p * (behindHull ? 0.3 : 1);
-        ctx.fillStyle = col;
-        ctx.beginPath(); ctx.ellipse(0, 0, s * 1.9, s * 1.0, 0, 0, 6.2832); ctx.fill();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir, 1);
+    ctx.globalAlpha = vis * 0.92;
+
+    if (p > 0.25) {                                                  // faint glow at night
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = css(pal.belly, 0.14 * p);
+      ctx.beginPath(); ctx.ellipse(0, 0, L * 1.1, Hh * 1.15, 0, 0, TAU); ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    const e = spine[n], Tn = fr.T[n], Nn = fr.N[n];                  // tail fin
+    const spread = Hh * 0.62, tl = L * 0.3, fin = css(pal.fin, 0.92);
+    ctx.fillStyle = fin;
+    ctx.beginPath();
+    ctx.moveTo(e.x + Nn.x * Hh * 0.05, e.y + Nn.y * Hh * 0.05);
+    ctx.quadraticCurveTo(e.x + Tn.x * tl * 0.5 + Nn.x * spread * 0.55, e.y + Tn.y * tl * 0.5 + Nn.y * spread * 0.55,
+                         e.x + Tn.x * tl + Nn.x * spread, e.y + Tn.y * tl + Nn.y * spread);
+    ctx.lineTo(e.x + Tn.x * tl * 0.72, e.y + Tn.y * tl * 0.72);
+    ctx.lineTo(e.x + Tn.x * tl - Nn.x * spread, e.y + Tn.y * tl - Nn.y * spread);
+    ctx.quadraticCurveTo(e.x + Tn.x * tl * 0.5 - Nn.x * spread * 0.55, e.y + Tn.y * tl * 0.5 - Nn.y * spread * 0.55,
+                         e.x - Nn.x * Hh * 0.05, e.y - Nn.y * Hh * 0.05);
+    ctx.closePath(); ctx.fill();
+
+    const c4 = spine[4], N4 = fr.N[4], T4 = fr.T[4];                 // dorsal fin
+    const lift = Hh * sp.dorsal;
+    const pk = { x: c4.x + N4.x * (prof(0.4).t + lift) + T4.x * L * 0.08, y: c4.y + N4.y * (prof(0.4).t + lift) + T4.y * L * 0.08 };
+    ctx.beginPath();
+    ctx.moveTo(fr.top[2].x, fr.top[2].y);
+    ctx.quadraticCurveTo(fr.top[3].x + N4.x * lift * 0.9, fr.top[3].y + N4.y * lift * 0.9, pk.x, pk.y);
+    ctx.quadraticCurveTo(fr.top[6].x + N4.x * Hh * 0.12, fr.top[6].y + N4.y * Hh * 0.12, fr.top[7].x, fr.top[7].y);
+    ctx.closePath(); ctx.fill();
+
+    ctx.beginPath();                                                 // body
+    ctx.moveTo(fr.top[0].x, fr.top[0].y);
+    curveThrough(ctx, fr.top);
+    const rb = fr.bot.slice().reverse();
+    ctx.lineTo(rb[0].x, rb[0].y);
+    curveThrough(ctx, rb);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, -Hh * 0.5, 0, Hh * 0.5);
+    g.addColorStop(0, css(pal.back));
+    g.addColorStop(0.5, css(mixA(pal.back, pal.belly, 0.45)));
+    g.addColorStop(1, css(pal.belly));
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    if (sp.stripes) {                                                // vertical bands
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = css(pal.acc, 0.88);
+      const bands = sp.stripes === 2 ? [[3, 4], [6, 7]] : [[4, 5]];
+      for (const [a, b] of bands) {
+        ctx.beginPath();
+        ctx.moveTo(fr.top[a].x, fr.top[a].y - 1); ctx.lineTo(fr.top[b].x, fr.top[b].y - 1);
+        ctx.lineTo(fr.bot[b].x, fr.bot[b].y + 1); ctx.lineTo(fr.bot[a].x, fr.bot[a].y + 1);
+        ctx.closePath(); ctx.fill();
       }
-      ctx.globalAlpha = (0.62 + 0.12 * p) * (behindHull ? 0.3 : 1);
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.45, 0, 0, 6.2832); ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.8, 0); ctx.lineTo(-s * 1.55, -s * 0.45 + wag); ctx.lineTo(-s * 1.55, s * 0.45 + wag);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "rgba(0,0,0,.55)";
-      ctx.beginPath(); ctx.arc(s * 0.5, -s * 0.1, s * 0.09, 0, 6.2832); ctx.fill();
       ctx.restore();
     }
+
+    ctx.strokeStyle = "rgba(255,255,255,.30)";                       // wet sheen along the back
+    ctx.lineWidth = Math.max(0.7, Hh * 0.07);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    const s0 = off(spine[2], fr.N[2], prof(0.2).t * 0.5);
+    ctx.moveTo(s0.x, s0.y);
+    for (let i = 3; i <= 7; i++) { const q = off(spine[i], fr.N[i], prof(i / n).t * 0.45); ctx.lineTo(q.x, q.y); }
+    ctx.stroke();
+
+    const pf = atU(spine, 0.28), pn = fr.N[3];                       // pectoral fin
+    const wig = Math.sin(t * 9 + m.ph) * Hh * 0.08;
+    ctx.fillStyle = css(pal.fin, 0.85);
+    ctx.beginPath();
+    ctx.moveTo(pf.x - pn.x * Hh * 0.12, pf.y - pn.y * Hh * 0.12);
+    ctx.quadraticCurveTo(pf.x - L * 0.12 - pn.x * Hh * 0.32, pf.y - pn.y * Hh * 0.32 + wig, pf.x - L * 0.17, pf.y - pn.y * Hh * 0.22 + wig);
+    ctx.quadraticCurveTo(pf.x - L * 0.08, pf.y - pn.y * Hh * 0.08, pf.x - L * 0.02, pf.y - pn.y * Hh * 0.05);
+    ctx.closePath(); ctx.fill();
+
+    const ey = off(atU(spine, 0.13), fr.N[1], Hh * 0.1);             // eye
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    ctx.beginPath(); ctx.arc(ey.x, ey.y, Math.max(1.2, Hh * 0.11), 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(10,14,20,.95)";
+    ctx.beginPath(); ctx.arc(ey.x + 0.3, ey.y, Math.max(0.7, Hh * 0.065), 0, TAU); ctx.fill();
+    ctx.restore();
   }
 
+  function drawFish(ctx, t, p) {
+    const water = mixA([70, 125, 165], [20, 34, 70], p);
+    for (const g of fishGroups) {
+      const pal = {};
+      for (const k in g.sp.dayC) pal[k] = mixA(mixA(g.sp.dayC[k], g.sp.nightC[k], p), water, 0.18);
+      for (const m of g.members) {
+        const x = g.x + m.ox + Math.sin(t * 0.5 + m.ph) * 5;
+        const y = layerY(LAYERS.main, x, t) + g.depth + m.oy + Math.sin(t * 1.1 + m.ph) * 2.2;
+        const hull = x > shipX + shipW * 0.1 && x < shipX + shipW * 0.9;
+        fishShape(ctx, x, y, g.dir, m, g.sp, pal, t, p, hull ? 0.28 : 1);
+      }
+    }
+  }
+
+  /* ---------- ripples + bubbles (made by dolphins) ---------- */
+  const ripples = [], bubbles = [];
+  function ripple(x, max) { ripples.push({ x, age: 0, life: 1.5, max }); }
+  function bubbleBurst(x, t, n) {
+    const y0 = layerY(LAYERS.main, x, t) + 22;
+    for (let i = 0; i < n; i++) bubbles.push({ x: x + rnd(-14, 14), y: y0 + rnd(0, 18), vy: rnd(14, 34), age: 0, life: rnd(0.9, 1.7), r: rnd(0.8, 2.2), sw: rnd(0, TAU) });
+  }
+  function drawRipples(ctx, t) {
+    ctx.lineWidth = 1.2;
+    for (const r of ripples) {
+      const k = r.age / r.life, rx = r.max * (0.25 + k), y = layerY(LAYERS.near, r.x, t) + 1;
+      ctx.strokeStyle = "rgba(255,255,255," + ((1 - k) * 0.5).toFixed(3) + ")";
+      ctx.beginPath(); ctx.ellipse(r.x, y, rx, rx * 0.14, 0, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255," + ((1 - k) * 0.28).toFixed(3) + ")";
+      ctx.beginPath(); ctx.ellipse(r.x, y, rx * 0.6, rx * 0.6 * 0.14, 0, 0, TAU); ctx.stroke();
+    }
+    ctx.lineWidth = 0.8;
+    for (const b of bubbles) {
+      const k = b.age / b.life;
+      ctx.strokeStyle = "rgba(255,255,255," + ((1 - k) * 0.55).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(b.x + Math.sin(t * 3 + b.sw) * 2, b.y, b.r, 0, TAU); ctx.stroke();
+    }
+  }
+
+  /* ---------- dolphins ---------- */
   const dolphins = [];
   let nextDolphin = 4;
-  function spawnDolphin(t, delay, near) {
-    const dir = near ? near.dir : (Math.random() < 0.5 ? -1 : 1);
-    const L = clamp(W * 0.075, 58, 96);
-    const dist = clamp(rnd(0.14, 0.22) * W, 140, 300);
-    const lo = W * 0.08 + (dir < 0 ? dist : 0), hi = W * 0.92 - (dir > 0 ? dist : 0);
-    const x0 = near ? clamp(near.x0 - dir * rnd(50, 90), lo, Math.max(lo, hi)) : rnd(lo, Math.max(lo, hi));
-    dolphins.push({
-      x0, dir, L, dist, start: t + delay, dur: rnd(1.7, 2.2),
-      h: clamp(rnd(0.38, 0.6) * H, 70, 140), d0: L * 0.5, out: false, inn: false,
-    });
+  const DPROF = [[0, .004], [.035, .016], [.09, .030], [.15, .058], [.23, .085], [.34, .100], [.46, .097], [.58, .080], [.70, .056], [.82, .034], [.92, .021], [1, .016]];
+  function dolphinProf(u) {
+    let i = 0;
+    while (i < DPROF.length - 2 && u > DPROF[i + 1][0]) i++;
+    const a = DPROF[i], b = DPROF[i + 1], k = clamp((u - a[0]) / (b[0] - a[0]), 0, 1);
+    const w = a[1] + (b[1] - a[1]) * k;
+    return { t: w * 1.06, b: w * 0.9 };
   }
 
-  function splash(x, t, n) {
+  function spawnDolphin(t, delay, near) {
+    const dir = near ? near.dir : (Math.random() < 0.5 ? -1 : 1);
+    const L = clamp(W * 0.09, 72, 118);
+    const dist = clamp(rnd(0.14, 0.2) * W, 150, 280);
+    const lo = W * 0.06 + (dir < 0 ? dist * 1.25 : 0), hi = W * 0.94 - (dir > 0 ? dist * 1.25 : 0);
+    const x0 = near ? clamp(near.x0 - dir * rnd(60, 100), lo, Math.max(lo, hi)) : rnd(lo, Math.max(lo, hi));
+    dolphins.push({ x0, dir, L, dist, start: t + delay, dur: rnd(2.0, 2.5), h: clamp(rnd(0.4, 0.62) * H, 80, 150), d0: L * 0.5,
+                    out: false, inn: false, tail: false, s: 0 });
+  }
+
+  // spine of a dolphin whose head is at path parameter s; body follows the same arc (arc-length stepping)
+  function dolphinSpine(d, s, surf, t) {
+    const n = 24, rise = d.h + d.d0, step = d.L / n, pts = [];
+    const px = ss => d.x0 + d.dir * d.dist * ss;
+    const py = ss => surf + d.d0 - rise * 4 * ss * (1 - ss);
+    const speed = ss => Math.hypot(d.dist, rise * 4 * (1 - 2 * ss));
+    let ss = s;
+    pts.push({ x: px(ss), y: py(ss) });
+    for (let i = 1; i <= n; i++) {
+      ss -= step / speed(ss);
+      const u = i / n;
+      pts.push({ x: px(ss), y: py(ss) + Math.sin(t * 10) * d.L * 0.018 * u * u });       // tail flick
+    }
+    return pts;
+  }
+
+  function splash(x, t, n, power) {
     const y = layerY(LAYERS.near, x, t);
     for (let i = 0; i < n && spray.length < 450; i++) {
-      spray.push({ x: x + rnd(-8, 8), y, vx: rnd(-70, 70), vy: -rnd(90, 230), age: 0, life: rnd(0.45, 0.9), r: rnd(1, 2.8) });
+      const a = rnd(-0.9, 0.9);
+      spray.push({ x: x + rnd(-10, 10), y, vx: Math.sin(a) * rnd(40, 130) * power, vy: -rnd(110, 260) * power,
+                   age: 0, life: rnd(0.5, 1.0), r: rnd(0.9, 3.0) });
     }
   }
 
   function updateSeaLife(t, dt) {
-    if (!fish.length) seedFish();
+    if (!fishGroups.length) seedFish();
     if (!REDUCED) {
-      for (const f of fish) {
-        f.x += f.dir * f.speed * dt;
-        if (f.x > W + 40) f.x = -40;
-        if (f.x < -40) f.x = W + 40;
+      for (const g of fishGroups) {
+        g.x += g.dir * g.speed * dt;
+        if (g.x > W + 140) g.x = -140;
+        if (g.x < -140) g.x = W + 140;
       }
       nextDolphin -= dt;
       if (nextDolphin <= 0 && !dolphins.length) {
         spawnDolphin(t, 0);
-        if (Math.random() < 0.35) spawnDolphin(t, 0.5, dolphins[0]);    // sometimes a pair
+        if (Math.random() < 0.35) spawnDolphin(t, 0.55, dolphins[0]);            // sometimes a pair
         nextDolphin = rnd(8, 15);
       }
     }
     for (let i = dolphins.length - 1; i >= 0; i--) {
       const d = dolphins[i];
-      const s = (t - d.start) / d.dur;
-      if (s >= 1) { dolphins.splice(i, 1); continue; }
-      if (s < 0) continue;
-      const x = d.x0 + d.dir * d.dist * s;
-      if (!d.out && s > 0.12) { d.out = true; splash(x, t, 14); }
-      if (!d.inn && s > 0.88) { d.inn = true; splash(x, t, 14); }
+      const q = (t - d.start) / d.dur;
+      if (q >= 1) { dolphins.splice(i, 1); continue; }
+      if (q < 0) continue;
+      d.s = q * 1.2;
+      const hx0 = d.x0 + d.dir * d.dist * d.s;
+      const surf = layerY(LAYERS.main, hx0, t);
+      if (!d.out && d.s > 0.09) { d.out = true; splash(hx0, t, 24, 1); ripple(hx0, 46); }
+      if (!d.inn && d.s > 0.91) { d.inn = true; splash(hx0, t, 26, 1.1); ripple(hx0, 52); bubbleBurst(hx0, t, 10); }
+      if (!d.tail && d.s > 1.12) { d.tail = true; splash(d.x0 + d.dir * d.dist * 1.0, t, 10, 0.7); }
+      if (d.s > 0.12 && d.s < 1.12) {                                            // water streaming off the body
+        const pts = dolphinSpine(d, d.s, surf, t);
+        const drips = Math.min(4, Math.round(dt * 60));
+        for (let k = 0; k < drips && spray.length < 450; k++) {
+          const q2 = pts[(Math.random() * pts.length) | 0];
+          if (q2.y < surf - 4) spray.push({ x: q2.x, y: q2.y, vx: rnd(-18, 18), vy: rnd(-12, 34), age: 0, life: rnd(0.5, 1.1), r: rnd(0.6, 1.6) });
+        }
+      }
+    }
+    for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].age += dt; if (ripples[i].age > ripples[i].life) ripples.splice(i, 1); }
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i]; b.age += dt; b.y -= b.vy * dt;
+      if (b.age > b.life) bubbles.splice(i, 1);
     }
   }
 
-  function dolphinShape(c, L) {
-    c.beginPath();
-    c.moveTo(0.50 * L, 0.02 * L);
-    c.quadraticCurveTo(0.45 * L, -0.025 * L, 0.38 * L, -0.06 * L);
-    c.bezierCurveTo(0.20 * L, -0.17 * L, -0.05 * L, -0.15 * L, -0.25 * L, -0.06 * L);
-    c.bezierCurveTo(-0.34 * L, -0.03 * L, -0.42 * L, -0.04 * L, -0.50 * L, -0.14 * L);
-    c.lineTo(-0.45 * L, -0.015 * L);
-    c.lineTo(-0.50 * L, 0.10 * L);
-    c.bezierCurveTo(-0.40 * L, 0.05 * L, -0.32 * L, 0.04 * L, -0.25 * L, 0.05 * L);
-    c.bezierCurveTo(-0.05 * L, 0.11 * L, 0.25 * L, 0.12 * L, 0.40 * L, 0.05 * L);
-    c.quadraticCurveTo(0.45 * L, 0.045 * L, 0.50 * L, 0.02 * L);
-    c.closePath();
-    c.moveTo(0.06 * L, -0.15 * L);                                   // dorsal fin
-    c.quadraticCurveTo(0.0, -0.27 * L, -0.13 * L, -0.22 * L);
-    c.quadraticCurveTo(-0.06 * L, -0.18 * L, -0.07 * L, -0.13 * L);
-    c.closePath();
-    c.moveTo(0.18 * L, 0.10 * L);                                    // flipper
-    c.quadraticCurveTo(0.10 * L, 0.22 * L, -0.02 * L, 0.22 * L);
-    c.quadraticCurveTo(0.08 * L, 0.14 * L, 0.08 * L, 0.10 * L);
-    c.closePath();
-  }
-
   function drawDolphins(ctx, t, p) {
+    const C = [mixA([58, 86, 108], [20, 32, 54], p), mixA([98, 128, 150], [36, 54, 84], p),
+               mixA([168, 188, 203], [66, 88, 124], p), mixA([236, 243, 247], [112, 134, 172], p)];
+    const finC = mixA([70, 100, 124], [26, 40, 66], p);
+
     for (const d of dolphins) {
-      const s = (t - d.start) / d.dur;
-      if (s < 0 || s >= 1) continue;
-      const x = d.x0 + d.dir * d.dist * s;
-      const surface = layerY(LAYERS.main, x, t);
-      const rise = d.h + d.d0;
-      const y = surface + d.d0 - rise * 4 * s * (1 - s);              // parabola: leaves and re-enters the water
-      const angle = Math.atan2(-rise * 4 * (1 - 2 * s), d.dist);      // nose follows the arc
+      if (d.s <= 0 || (t - d.start) / d.dur >= 1) continue;
+      const L = d.L;
+      const hx0 = d.x0 + d.dir * d.dist * d.s;
+      const surf = layerY(LAYERS.main, hx0, t);
+      const pts = dolphinSpine(d, d.s, surf, t);
+      const fr = bodyFrame(pts, u => { const w = dolphinProf(u); return { t: w.t * L, b: w.b * L }; }, d.dir);
+      const n = pts.length - 1;
 
       ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(d.dir, 1);
-      ctx.rotate(angle);
-      const g = ctx.createLinearGradient(0, -0.2 * d.L, 0, 0.2 * d.L);
-      g.addColorStop(0, mixHex("#4f7898", "#2a3f63", p));
-      g.addColorStop(0.55, mixHex("#7ea2bd", "#3a557f", p));
-      g.addColorStop(1, mixHex("#d6e4ee", "#6a86b3", p));
+      ctx.lineJoin = "round";
+
+      // tail flukes (crescent)
+      const e = pts[n], Tn = fr.T[n], Nn = fr.N[n];
+      const F = (a, b) => ({ x: e.x + Tn.x * a * L + Nn.x * b * L, y: e.y + Tn.y * a * L + Nn.y * b * L });
+      const tipT = F(0.09, 0.17), tipB = F(0.09, -0.17), notch = F(0.045, 0);
+      ctx.fillStyle = css(finC);
+      ctx.beginPath();
+      ctx.moveTo(F(0, 0.02).x, F(0, 0.02).y);
+      ctx.quadraticCurveTo(F(0.02, 0.12).x, F(0.02, 0.12).y, tipT.x, tipT.y);
+      ctx.quadraticCurveTo(F(0.05, 0.07).x, F(0.05, 0.07).y, notch.x, notch.y);
+      ctx.quadraticCurveTo(F(0.05, -0.07).x, F(0.05, -0.07).y, tipB.x, tipB.y);
+      ctx.quadraticCurveTo(F(0.02, -0.12).x, F(0.02, -0.12).y, F(0, -0.02).x, F(0, -0.02).y);
+      ctx.closePath(); ctx.fill();
+
+      // dorsal fin (swept back)
+      const a1 = fr.top[10], a2 = fr.top[13], mid = fr.top[11], Nm = fr.N[11], Tm = fr.T[11];
+      const tip = { x: mid.x + Nm.x * 0.14 * L + Tm.x * 0.05 * L, y: mid.y + Nm.y * 0.14 * L + Tm.y * 0.05 * L };
+      ctx.beginPath();
+      ctx.moveTo(a1.x, a1.y);
+      ctx.quadraticCurveTo(a1.x + Nm.x * 0.10 * L, a1.y + Nm.y * 0.10 * L, tip.x, tip.y);
+      ctx.quadraticCurveTo(a2.x + Nm.x * 0.03 * L + Tm.x * 0.02 * L, a2.y + Nm.y * 0.03 * L + Tm.y * 0.02 * L, a2.x, a2.y);
+      ctx.closePath(); ctx.fill();
+
+      // body
+      ctx.beginPath();
+      ctx.moveTo(fr.top[0].x, fr.top[0].y);
+      curveThrough(ctx, fr.top);
+      const rb = fr.bot.slice().reverse();
+      ctx.lineTo(rb[0].x, rb[0].y);
+      curveThrough(ctx, rb);
+      ctx.closePath();
+      const pm = pts[9], Nb = fr.N[9];
+      const g = ctx.createLinearGradient(pm.x + Nb.x * 0.105 * L, pm.y + Nb.y * 0.105 * L, pm.x - Nb.x * 0.105 * L, pm.y - Nb.y * 0.105 * L);
+      g.addColorStop(0, css(C[0])); g.addColorStop(0.42, css(C[1])); g.addColorStop(0.7, css(C[2])); g.addColorStop(1, css(C[3]));
       ctx.fillStyle = g;
-      dolphinShape(ctx, d.L);
       ctx.fill();
-      ctx.fillStyle = "rgba(0,0,0,.5)";                               // eye
-      ctx.beginPath(); ctx.arc(0.36 * d.L, -0.012 * d.L, 0.014 * d.L, 0, 6.2832); ctx.fill();
+
+      // wet sheen along the back
+      ctx.strokeStyle = "rgba(255,255,255," + (0.22 * (1 - 0.4 * p)).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(1, 0.022 * L);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (let i = 4; i <= 16; i++) {
+        const q = off(pts[i], fr.N[i], dolphinProf(i / n).t * L * 0.62);
+        i === 4 ? ctx.moveTo(q.x, q.y) : ctx.lineTo(q.x, q.y);
+      }
+      ctx.stroke();
+
+      // mouth line and eye
+      ctx.strokeStyle = "rgba(15,25,35,.45)";
+      ctx.lineWidth = Math.max(0.8, 0.006 * L);
+      ctx.beginPath();
+      const m0 = off(pts[0], fr.N[0], -0.002 * L), m1 = off(pts[2], fr.N[2], -dolphinProf(2 / n).b * L * 0.35);
+      ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.stroke();
+      const eye = off(pts[3], fr.N[3], dolphinProf(3 / n).t * L * 0.15);
+      ctx.fillStyle = "rgba(8,12,18,.9)";
+      ctx.beginPath(); ctx.arc(eye.x, eye.y, Math.max(1.3, 0.012 * L), 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.7)";
+      ctx.beginPath(); ctx.arc(eye.x + 0.3, eye.y - 0.4, Math.max(0.4, 0.004 * L), 0, TAU); ctx.fill();
+
+      // pectoral flipper
+      const b1 = fr.bot[6], b2 = fr.bot[8], bm = fr.bot[7], Nf = fr.N[7], Tf = fr.T[7];
+      const ft = { x: bm.x + Tf.x * 0.14 * L - Nf.x * 0.06 * L, y: bm.y + Tf.y * 0.14 * L - Nf.y * 0.06 * L };
+      ctx.fillStyle = css(mixA(finC, C[1], 0.25));
+      ctx.beginPath();
+      ctx.moveTo(b1.x, b1.y);
+      ctx.quadraticCurveTo(bm.x + Tf.x * 0.07 * L - Nf.x * 0.05 * L, bm.y + Tf.y * 0.07 * L - Nf.y * 0.05 * L, ft.x, ft.y);
+      ctx.quadraticCurveTo(b2.x + Tf.x * 0.03 * L, b2.y + Tf.y * 0.03 * L, b2.x, b2.y);
+      ctx.closePath(); ctx.fill();
       ctx.restore();
     }
   }
@@ -899,6 +1141,7 @@ ship.style.transform =
       fctx.fill();
     }
 
+    drawRipples(fctx, t);
     drawFish(fctx, t, nightP);           // under the surface, above the deep water
     drawLayer(fctx, LAYERS.deep, t);
 
